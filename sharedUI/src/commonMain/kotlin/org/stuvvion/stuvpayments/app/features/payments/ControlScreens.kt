@@ -65,7 +65,7 @@ fun SettlementScreen(api: PaymentsApi) {
 }
 
 @Composable
-fun IncidentsScreen(api: PaymentsApi, isOwner: Boolean, onOpen: (String) -> Unit) {
+fun IncidentsScreen(api: PaymentsApi, isOwner: Boolean, canWrite: Boolean, onOpen: (String) -> Unit) {
     val list = rememberLoader(Unit) { api.incidents() }
     var explaining by remember { mutableStateOf<Incident?>(null) }
     var resolving by remember { mutableStateOf<Incident?>(null) }
@@ -74,7 +74,7 @@ fun IncidentsScreen(api: PaymentsApi, isOwner: Boolean, onOpen: (String) -> Unit
             GlassCard(Modifier.fillMaxWidth()) {
                 list.data.orEmpty().forEach { i ->
                     GlassRow(statusLabel(i.kind), "${explain(i.kind)} · ${i.providerTransaction} · ${dateTime(i.createdAt)}",
-                        trailing = { Row { TextButton(onClick = { explaining = i }) { Text("Explicar con IA") }; if (isOwner) TextButton(onClick = { resolving = i }) { Text("Resolver") } } }, onClick = i.obligationId?.let { id -> { onOpen(id) } })
+                        trailing = { Row { if (canWrite) TextButton(onClick = { explaining = i }) { Text("Explicar con IA") }; if (isOwner) TextButton(onClick = { resolving = i }) { Text("Resolver") } } }, onClick = i.obligationId?.let { id -> { onOpen(id) } })
                 }
             }
         }
@@ -90,7 +90,7 @@ fun IncidentsScreen(api: PaymentsApi, isOwner: Boolean, onOpen: (String) -> Unit
 
 private fun explain(kind: String) = when (kind) {
     "AMOUNT_MISMATCH" -> "Nuvei aprobó un importe distinto; el cobro sigue pendiente"
-    "EXCESS_PAYMENT" -> "Se pagó un cobro que ya no estaba pendiente; devuelve el dinero desde Nuvei"
+    "EXCESS_PAYMENT" -> "Se pagó un cobro que ya no estaba pendiente; ábrelo y pulsa Devolver"
     "PARTIAL_REFUND" -> "Se devolvió una parte desde Nuvei"
     "DISPUTE" -> "El titular de la tarjeta desconoce el cobro; responde en Nuvei"
     "SETTLEMENT_MISMATCH" -> "El archivo de liquidación trae otro importe"

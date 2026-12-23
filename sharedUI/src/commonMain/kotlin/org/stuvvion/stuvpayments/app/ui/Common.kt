@@ -28,6 +28,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import kotlin.time.Clock
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Instant
 import kotlinx.coroutines.CoroutineScope
@@ -155,6 +156,9 @@ fun InfoRow(label: String, value: String) {
 
 // ---------- Formato ----------
 
+/** Día de hoy en Ecuador, "AAAA-MM-DD". */
+fun today(): String = (Clock.System.now() - 5.hours).toString().take(10)
+
 fun day(iso: String?): String = iso?.take(10) ?: "—"
 /** Fecha y hora de Ecuador continental (UTC−5, sin horario de verano). Un texto sin zona horaria se muestra tal cual. */
 fun dateTime(iso: String?): String {
@@ -165,6 +169,7 @@ fun dateTime(iso: String?): String {
 
 fun statusLabel(s: String): String = when (s) {
     "PENDING" -> "Pendiente"; "PAID" -> "Pagado"; "CANCELLED" -> "Anulado"; "REFUNDED" -> "Devuelto"; "APPROVED" -> "Aprobado"; "REVERSED" -> "Devuelto"
+    "CARD" -> "Tarjeta"; "CASH" -> "Efectivo"; "TRANSFER" -> "Transferencia"; "OTHER" -> "Otro medio"
     "SENDING" -> "Enviando"; "SENT" -> "Enviado"; "FAILED" -> "No enviado"
     "AMOUNT_MISMATCH" -> "Importe distinto"; "EXCESS_PAYMENT" -> "Pago de más"; "PARTIAL_REFUND" -> "Devolución parcial"; "DISPUTE" -> "Disputa"
     "SETTLEMENT_MISMATCH" -> "Abono distinto"; "SETTLEMENT_OF_REVERSED" -> "Abono de un pago devuelto"

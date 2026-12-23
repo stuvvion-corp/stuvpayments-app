@@ -20,10 +20,10 @@ import org.stuvvion.stuvpayments.app.ui.StateBox
 import org.stuvvion.stuvpayments.app.ui.rememberLoader
 
 @Composable
-fun HomeScreen(api: PaymentsApi, user: SessionUser, onNew: () -> Unit, onOpen: (String) -> Unit) {
+fun HomeScreen(api: PaymentsApi, user: SessionUser, canWrite: Boolean, onNew: () -> Unit, onOpen: (String) -> Unit) {
     val summary = rememberLoader(Unit) { api.summary() }
     val recent = rememberLoader(Unit) { api.obligations(null, limit = 5) }
-    Screen("Inicio", user.username, actions = { Button(onClick = onNew) { Text("Nuevo cobro") } }) {
+    Screen("Inicio", user.username, actions = { if (canWrite) Button(onClick = onNew) { Text("Nuevo cobro") } }) {
         StateBox(summary.loading, summary.error, onRetry = { summary.reload(); recent.reload() }) {
             summary.data?.let { s ->
                 CardColumns {

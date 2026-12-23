@@ -99,6 +99,15 @@ fun ApiError.userMessage(): String = when (this) {
 /** Mensajes de negocio de stuvpayments que una persona puede provocar. Los demás se muestran como llegan. */
 private fun spanish(message: String): String = when {
     message == "reference already exists" -> "Ya existe un cobro con esa referencia"
+    message == "obligation is not pending" -> "El cobro ya no está pendiente"
+    message == "payment is already refunded" -> "Ese pago ya se devolvió"
+    message == "a refund is already in progress" -> "La devolución ya se pidió. Espera la confirmación de Nuvei antes de repetirla"
+    message == "nuvei rejected the refund" -> "Nuvei rechazó la devolución. Revisa la transacción en su panel"
+    message == "card payments are not enabled" -> "La cuenta de Nuvei no está activa"
+    message.startsWith("receipt must have") -> "El número de recibo admite hasta 50 caracteres"
+    message.startsWith("dates must cover") -> "Elige un período de 1 a 366 días"
+    message == "too many active API keys" -> "Ya hay 10 claves activas. Revoca una antes de crear otra"
+    message.startsWith("name must have") -> "El nombre debe tener entre 3 y 60 caracteres"
     message == "AI tokens are not on sale" -> "Los tokens de IA todavía no están a la venta"
     message == "email is not configured" -> "El envío de correos todavía no está configurado en el servidor"
     message == "too many reminders today" -> "Ya se enviaron tres recordatorios de este cobro en las últimas 24 horas"

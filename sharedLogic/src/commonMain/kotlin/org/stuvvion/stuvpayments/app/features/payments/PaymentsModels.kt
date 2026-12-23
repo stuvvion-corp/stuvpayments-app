@@ -14,7 +14,10 @@ import kotlinx.serialization.Serializable
 @Serializable class Payment(
     val id: String, val obligationId: String, val providerTransaction: String, val authorizationCode: String? = null, val amountCents: Long, val excess: Boolean, val status: String,
     val approvedAt: String, val settledAt: String? = null, val netCents: Long? = null,
+    /** CARD pasa por Nuvei; CASH, TRANSFER y OTHER los registra una persona o un sistema. */
+    val channel: String = "CARD", val refundRequestedAt: String? = null,
 )
+@Serializable class DirectPayment(val channel: String, val amountCents: Long, val receipt: String?)
 
 @Serializable class ObligationDetail(val obligation: Obligation, val payments: List<Payment>)
 
@@ -35,7 +38,17 @@ import kotlinx.serialization.Serializable
 @Serializable data class AccessWindow(val day: Int, val from: String, val to: String)
 /** [userId] null: regla general. */
 @Serializable class AccessSchedule(val userId: String? = null, val timeZone: String, val windows: List<AccessWindow>)
-@Serializable class MyAccess(val allowedNow: Boolean, val schedule: AccessSchedule? = null)
+@Serializable class MyAccess(val allowedNow: Boolean, val schedule: AccessSchedule? = null, val readOnly: Boolean = false)
+@Serializable class ReadOnlyFlag(val readOnly: Boolean)
+/** [cutoff] "HH:mm" o null: medianoche. */
+@Serializable data class CollectionCalendar(val cutoff: String? = null, val skipWeekends: Boolean, val holidays: List<String>)
+@Serializable class DailyClose(
+    val day: String, val channel: String, val count: Long, val grossCents: Long, val refundCount: Long, val refundCents: Long, val settledCount: Long, val netCents: Long,
+)
+@Serializable class AuditEvent(val id: Long, val at: String, val actor: String, val email: String? = null, val ip: String, val action: String, val target: String, val status: Int)
+@Serializable class ApiKeyRequest(val name: String)
+/** [secret] solo llega al crearla. */
+@Serializable class ApiKey(val id: String, val name: String, val prefix: String, val createdAt: String, val revokedAt: String? = null, val secret: String? = null)
 @Serializable class Member(val id: String, val email: String, val displayName: String, val role: String, val enabled: Boolean)
 
 @Serializable class Statement(val statement: String)

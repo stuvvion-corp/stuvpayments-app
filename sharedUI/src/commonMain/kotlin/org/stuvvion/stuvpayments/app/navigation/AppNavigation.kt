@@ -9,6 +9,9 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import org.stuvvion.stuvpayments.app.core.auth.SessionUser
 import org.stuvvion.stuvpayments.app.di.AppContainer
 import org.stuvvion.stuvpayments.app.features.assistant.AssistantScreen
+import org.stuvvion.stuvpayments.app.features.control.ApiKeysScreen
+import org.stuvvion.stuvpayments.app.features.control.AuditScreen
+import org.stuvvion.stuvpayments.app.features.control.ReportsScreen
 import org.stuvvion.stuvpayments.app.features.payments.HomeScreen
 import org.stuvvion.stuvpayments.app.features.payments.IncidentsScreen
 import org.stuvvion.stuvpayments.app.features.payments.NewObligationScreen
@@ -25,9 +28,13 @@ import org.stuvvion.stuvpayments.app.ui.rememberLoader
 
 enum class Route(val title: String, val icon: ImageVector, val ownerOnly: Boolean = false) {
     Home("Inicio", AppIcons.Home), New("Nuevo cobro", AppIcons.New), Obligations("Cobros", AppIcons.List), Assistant("Asistente", AppIcons.Assistant), Incidents("Diferencias", AppIcons.Alert),
-    Settlement("Conciliación", AppIcons.Upload, true), Reminders("Recordatorios", AppIcons.Mail, true), Access("Horarios", AppIcons.Clock, true), Nuvei("Nuvei", AppIcons.Card, true), Settings("Ajustes", AppIcons.Settings),
+    Reports("Cierre y reportes", AppIcons.Chart),
+    Settlement("Conciliación", AppIcons.Upload, true), Reminders("Recordatorios", AppIcons.Mail, true), Access("Accesos", AppIcons.Clock, true), Audit("Bitácora", AppIcons.Shield, true),
+    Nuvei("Nuvei", AppIcons.Card, true), Keys("Conexiones", AppIcons.Link, true), Settings("Ajustes", AppIcons.Settings),
 }
 
+/** Lo que ve quien solo consulta. */
+private val READ_ONLY = setOf(Route.Home, Route.Obligations, Route.Incidents, Route.Reports, Route.Audit, Route.Settings)
 private val PRIMARY = setOf(Route.Home.name, Route.New.name, Route.Obligations.name)
 
 /** Los operadores cobran, piden firmas e imprimen; la administración se muestra solo a OWNER, y el backend la vuelve a autorizar. */
@@ -37,24 +44,29 @@ fun AppNavigation(user: SessionUser, container: AppContainer, appearance: String
     val isOwner = user.organizationRole == "OWNER"
     val access = rememberLoader(user.userId) { if (isOwner) null else api.myAccess() }
     if (access.data?.allowedNow == false) return OutsideScheduleScreen(access.data?.schedule, access::reload, onSignOut)
+    val readOnly = access.data?.readOnly == true
+    val canWrite = !readOnly
     var route by remember { mutableStateOf<Route?>(Route.Home) } // null = pantalla "Más"
     var obligation by remember { mutableStateOf<String?>(null) }
     val open = { id: String -> obligation = id }
     val id = obligation
 
     AdaptiveShell(
-        items = Route.entries.filter { !it.ownerOnly || isOwner }.map { NavItem(it.name, it.title, it.icon) },
+        items = Route.entries.filter { if (readOnly) it in READ_ONLY else !it.ownerOnly || isOwner }.map { NavItem(it.name, it.title, it.icon) },
         primary = PRIMARY, current = route?.name, onSelect = { obligation = null; route = it?.let(Route::valueOf) },
         onBack = if (id != null) ({ obligation = null }) else null, username = user.username, onSignOut = onSignOut,
     ) {
-        if (id != null) ObligationDetailScreen(api, id, isOwner)
+        if (id != null) ObligationDetailScreen(api, id, isOwner, canWrite)
         else when (route) {
             null -> Unit
-            Route.Home -> HomeScreen(api, user, onNew = { route = Route.New }, onOpen = open)
+            Route.Home -> HomeScreen(api, user, canWrite, onNew = { route = Route.New }, onOpen = open)
             Route.New -> NewObligationScreen(api, onCreated = { route = Route.Obligations; obligation = it })
-            Route.Obligations -> ObligationsScreen(api, onNew = { route = Route.New }, onOpen = open)
+            Route.Obligations -> ObligationsScreen(api, canWrite, onNew = { route = Route.New }, onOpen = open)
             Route.Assistant -> AssistantScreen(api, isOwner, open)
-            Route.Incidents -> IncidentsScreen(api, isOwner, open)
+            Route.Incidents -> IncidentsScreen(api, isOwner, canWrite, open)
+            Route.Reports -> ReportsScreen(api, isOwner)
+            Route.Audit -> AuditScreen(api)
+            Route.Keys -> ApiKeysScreen(api)
             Route.Settlement -> SettlementScreen(api)
             Route.Reminders -> ReminderRuleScreen(api)
             Route.Access -> AccessScreen(api)

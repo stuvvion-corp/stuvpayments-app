@@ -9,6 +9,10 @@ class PickedFile(val name: String, val bytes: ByteArray)
 @Composable
 expect fun rememberFilePicker(extensions: List<String>, onPicked: (PickedFile) -> Unit): () -> Unit
 
+/** Pregunta dónde guardar un archivo. Devuelve el mensaje de error, o null si se guardó o la persona canceló. */
+@Composable
+expect fun rememberFileSaver(): suspend (name: String, bytes: ByteArray) -> String?
+
 /** Comprobante para imprimir. [signature]: PNG. */
 class Receipt(val title: String, val total: String, val rows: List<Pair<String, String>>, val note: String?, val signature: ByteArray? = null, val signedBy: String? = null)
 
