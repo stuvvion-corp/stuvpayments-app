@@ -1,0 +1,33 @@
+# stuvpayments-app
+
+App de escritorio de STUVVION PAYMENTS en Kotlin Multiplatform con Compose. Usa la API de [stuvpayments-api](https://github.com/stuvvion-corp/stuvpayments-api). Hoy se compila para escritorio (macOS, Windows y Linux).
+
+| Módulo | Contenido |
+|---|---|
+| `sharedLogic` | Sesión, API y modelos |
+| `sharedUI` | Pantallas, firma e impresión |
+| `desktopApp` | Ventana, almacenamiento cifrado e instaladores |
+
+## Ejecutar
+
+```
+./gradlew :desktopApp:run                       # Management en :8080 y stuvpayments en :8084
+./gradlew :sharedLogic:jvmTest :sharedUI:jvmTest :desktopApp:test
+```
+
+## Crear los instaladores
+
+Cada uno se crea en su sistema; no se puede generar el de Windows desde un Mac. Se necesita un JDK 21 completo. Sin `-Pstuvvion.env=prod` la app apunta a `localhost`.
+
+```
+./gradlew :desktopApp:packageDmg -Pstuvvion.env=prod      # en un Mac
+gradlew.bat :desktopApp:packageMsi -Pstuvvion.env=prod    # en Windows
+```
+
+El resultado queda en `desktopApp/build/compose/binaries/main/`. Para una versión nueva: `-Pstuvvion.versionName=1.0.1`.
+
+Para repartirlos hay que firmarlos: macOS bloquea las apps descargadas sin firma y notarización de Apple (cuenta de desarrollador), y Windows muestra una advertencia si falta un certificado de firma de código. [Documentación](https://kotlinlang.org/docs/multiplatform/compose-native-distribution.html).
+
+## Impresión
+
+Se usa el diálogo de impresión del sistema: aparece cualquier impresora instalada en el equipo, y el comprobante se adapta al ancho del papel (térmico de 58 y 80 mm, u hoja). Una impresora sin controlador para ese sistema no aparece.

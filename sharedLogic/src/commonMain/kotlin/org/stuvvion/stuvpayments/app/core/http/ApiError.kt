@@ -1,0 +1,109 @@
+package org.stuvvion.stuvpayments.app.core.http
+
+import io.ktor.client.plugins.HttpRequestTimeoutException
+import io.ktor.client.statement.HttpResponse
+import io.ktor.client.statement.bodyAsText
+import io.ktor.http.HttpHeaders
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+
+/** Errores: problem+json de Management y `{code, message}` de stuvpayments. */
+@Serializable
+class Problem(
+    val type: String? = null,
+    val title: String? = null,
+    val status: Int? = null,
+    val detail: String? = null,
+    val instance: String? = null,
+    /** Errores de validación por campo (`errors` en el ProblemDetail del backend). */
+    val errors: List<String>? = null,
+    val code: String? = null,
+    val message: String? = null,
+)
+
+sealed class ApiError {
+    abstract val message: String
+
+    data class Network(override val message: String) : ApiError()
+    data object Timeout : ApiError() { override val message: String = "Tiempo de espera agotado" }
+    data class Unauthorized(override val message: String) : ApiError()
+    /** La organización limita el horario de acceso de esta persona. */
+    data object OutsideSchedule : ApiError() { override val message: String = "Estás fuera de tu horario de acceso" }
+    data class Forbidden(override val message: String) : ApiError()
+    data class NotFound(override val message: String) : ApiError()
+    /** 409: `expectedVersion` desactualizada u otro conflicto. */
+    data class Conflict(override val message: String) : ApiError()
+    data class RateLimited(val retryAfterSeconds: Int?, override val message: String) : ApiError()
+    data class Validation(override val message: String) : ApiError()
+    data class Server(val status: Int, override val message: String) : ApiError()
+    data class Unknown(val status: Int?, override val message: String) : ApiError()
+}
+
+sealed class ApiResult<out T> {
+    data class Success<T>(val value: T) : ApiResult<T>()
+    data class Failure(val error: ApiError) : ApiResult<Nothing>()
+
+    fun getOrNull(): T? = (this as? Success)?.value
+}
+
+val ApiJson: Json = Json {
+    ignoreUnknownKeys = true
+    isLenient = true
+    explicitNulls = false
+    coerceInputValues = true // enums desconocidos del backend caen al valor por defecto (UNKNOWN)
+}
+
+suspend fun HttpResponse.toApiError(): ApiError {
+    val problem = runCatching { ApiJson.decodeFromString<Problem>(bodyAsText()) }.getOrNull()
+    val code = status.value
+    val base = problem?.detail ?: problem?.message?.let(::spanish) ?: problem?.title ?: "HTTP $code"
+    val msg = problem?.errors?.takeIf { it.isNotEmpty() }?.let { "$base: ${it.joinToString("; ")}" } ?: base
+    return when {
+        code == 401 -> ApiError.Unauthorized(msg)
+        problem?.code == "outside_schedule" -> ApiError.OutsideSchedule
+        code == 403 -> ApiError.Forbidden(msg)
+        code == 404 -> ApiError.NotFound(msg)
+        code == 409 -> ApiError.Conflict(msg)
+        code == 429 -> ApiError.RateLimited(headers[HttpHeaders.RetryAfter]?.toIntOrNull(), msg)
+        code == 400 || code == 422 -> ApiError.Validation(msg)
+        code in 500..599 -> ApiError.Server(code, msg)
+        else -> ApiError.Unknown(code, msg)
+    }
+}
+
+fun Throwable.toApiError(): ApiError = when (this) {
+    is HttpRequestTimeoutException -> ApiError.Timeout
+    else -> ApiError.Network(message ?: "Error de red")
+}
+
+/** Mensaje para la persona usuaria. Conflict y Validation conservan el detalle del backend (409 de versión, reglas de negocio). */
+fun ApiError.userMessage(): String = when (this) {
+    is ApiError.Network -> "Sin conexión con el servidor"
+    ApiError.Timeout -> "El servidor tardó demasiado en responder"
+    is ApiError.Unauthorized -> "Sesión no válida. Inicia sesión nuevamente"
+    ApiError.OutsideSchedule -> message
+    is ApiError.Forbidden -> "No tienes permisos para esta operación"
+    is ApiError.NotFound -> "Recurso no encontrado"
+    is ApiError.Conflict -> if (message.startsWith("HTTP ")) "El registro cambió. Recarga e inténtalo de nuevo" else message
+    is ApiError.RateLimited -> "Demasiadas solicitudes" + (retryAfterSeconds?.let { ". Reintenta en $it s" } ?: "")
+    is ApiError.Validation -> message
+    is ApiError.Server -> "Error del servidor ($status)"
+    is ApiError.Unknown -> message
+}
+
+/** Mensajes de negocio de stuvpayments que una persona puede provocar. Los demás se muestran como llegan. */
+private fun spanish(message: String): String = when {
+    message == "reference already exists" -> "Ya existe un cobro con esa referencia"
+    message == "payerEmail is not valid" -> "El correo no es válido"
+    message == "obligation is already paid" -> "El cobro ya está pagado"
+    message == "this file was already imported" -> "Ese archivo ya se importó"
+    message == "appKey is required" -> "Escribe la clave (App Key): es obligatoria al cambiar de cuenta o de ambiente"
+    message == "invalid credential format" -> "El código o la clave tienen un formato no válido"
+    message == "signerDocument is not valid" -> "El documento de identidad no es válido"
+    message == "the text to sign has changed" -> "El cobro cambió. Vuelve a abrir la firma"
+    message == "file is empty" -> "El archivo está vacío"
+    message.startsWith("header must be") -> "La primera línea debe ser: transaccion,bruto,neto,fecha"
+    message.startsWith("line ") -> message.replace("line ", "Línea ").replace("expected 4 columns", "se esperan 4 columnas").replace("invalid amount", "importe no válido")
+        .replace("invalid transaction", "transacción no válida").replace("invalid date", "fecha no válida (AAAA-MM-DD)").replace("amounts must satisfy", "debe cumplirse")
+    else -> message
+}
