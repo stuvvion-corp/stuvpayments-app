@@ -118,7 +118,7 @@ class ControlTest {
         runComposeUiTest {
             setContent { MaterialTheme { ApiKeysScreen(app.payments) } }
             fun see(text: String) = waitUntil(text, 10_000) { onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isNotEmpty() }
-            see("tu sistema respondió 500"); onNodeWithText("Reenviar").performClick(); waitUntil("reenvío", 10_000) { sent.any { it == "POST /api/v1/webhook/deliveries/d1/retry" } }
+            see("tu sistema respondió 500"); see("Reenviar"); onNodeWithText("Reenviar").performClick(); waitUntil("reenvío", 10_000) { sent.any { it == "POST /api/v1/webhook/deliveries/d1/retry" } }
             onNodeWithText("Cambiar dirección").performClick(); onNodeWithText("Guardar").performClick()
             see("whsec_1"); onNodeWithText("Copiar y cerrar").performClick()
             waitUntil("cerrado", 10_000) { onAllNodesWithText("whsec_1", substring = true).fetchSemanticsNodes().isEmpty() }
