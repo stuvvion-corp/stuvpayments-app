@@ -30,6 +30,7 @@ import org.stuvvion.stuvpayments.app.features.control.PersonalDataScreen
 import org.stuvvion.stuvpayments.app.features.control.auditLabel
 import org.stuvvion.stuvpayments.app.features.control.parseDates
 import org.stuvvion.stuvpayments.app.features.invoicing.InvoicesScreen
+import org.stuvvion.stuvpayments.app.features.payments.IncidentsScreen
 import org.stuvvion.stuvpayments.app.features.payments.NewObligationScreen
 import org.stuvvion.stuvpayments.app.features.payments.ObligationDetailScreen
 import org.stuvvion.stuvpayments.app.navigation.AppNavigation
@@ -134,6 +135,25 @@ class ControlTest {
                 see("No se puede deshacer"); assertTrue(sent.none { "erasures" in it }); onNodeWithText("Eliminar").performClick()
                 see("Datos eliminados"); assertEquals(1, sent.count { it == """POST /api/v1/personal-data/erasures {"identifier":"luz@x.ec"}""" })
             }
+        }
+    }
+
+    @Test fun aConfirmationThatWasNotSentCanBeSentAgain() = withServer(mapOf("/api/v1/incidents" to "[]", "/api/v1/receipts/r1/retry" to "",
+        "/api/v1/receipts/failed" to """[{"id":"r1","obligationId":"1","refund":false,"reference":"F-1","payerName":"Luz Paz","payerEmail":"luz@x.ec","amountCents":11500,"at":"2026-12-23T15:00:00Z"}]""")) { app ->
+        runComposeUiTest {
+            setContent { MaterialTheme { IncidentsScreen(app.payments, isOwner = true, canWrite = true, onOpen = {}) } }
+            fun see(text: String) = waitUntil(text, 10_000) { onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isNotEmpty() }
+            see("Confirmaciones de pago sin enviar"); onNodeWithText("Reenviar").performClick()
+            see("En camino a luz@x.ec"); assertEquals(1, sent.count { it == "POST /api/v1/receipts/r1/retry" })
+        }
+    }
+
+    @Test fun thePrivacyNoticeIsSaved() = withServer(mapOf("/api/v1/privacy-notice" to """{"url":""}""")) { app ->
+        runComposeUiTest {
+            setContent { MaterialTheme { PersonalDataScreen(app.payments) } }
+            fun see(text: String) = waitUntil(text, 10_000) { onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isNotEmpty() }
+            see("Dirección de tu aviso"); onNodeWithText("Dirección de tu aviso").performTextInput("https://andes.ec/p"); onNodeWithText("Guardar").performClick()
+            see("Aviso guardado"); assertEquals(1, sent.count { it == """PUT /api/v1/privacy-notice {"url":"https://andes.ec/p"}""" })
         }
     }
 

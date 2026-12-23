@@ -22,7 +22,10 @@ import org.stuvvion.stuvpayments.app.features.payments.PaymentsApi
 import org.stuvvion.stuvpayments.app.ui.ConfirmDialog
 import org.stuvvion.stuvpayments.app.ui.Field
 import org.stuvvion.stuvpayments.app.ui.Screen
+import org.stuvvion.stuvpayments.app.ui.SectionTitle
+import org.stuvvion.stuvpayments.app.ui.StateBox
 import org.stuvvion.stuvpayments.app.ui.errorOrNull
+import org.stuvvion.stuvpayments.app.ui.rememberLoader
 
 @Composable
 fun PersonalDataScreen(api: PaymentsApi) {
@@ -47,9 +50,27 @@ fun PersonalDataScreen(api: PaymentsApi) {
                 Text("No borra lo que ya tienen Nuvei, Facturación, los correos enviados ni las copias de seguridad.", style = MaterialTheme.typography.bodySmall)
             }
         }
+        PrivacyNoticeSection(api)
     }
     if (confirming) ConfirmDialog("Eliminar los datos de $identifier", erasureLines(found!!).joinToString("\n\n") + "\n\nNo se puede deshacer.", "Eliminar", { confirming = false }) {
         api.eraseData(identifier.trim()).also { if (it is ApiResult.Success) { found = null; message = "Datos eliminados" } }.errorOrNull()
+    }
+}
+
+/** Dirección del aviso de privacidad que enlazan las páginas de pago y de reclamos. */
+@Composable
+private fun PrivacyNoticeSection(api: PaymentsApi) {
+    val scope = rememberCoroutineScope()
+    val saved = rememberLoader(Unit) { api.privacyNotice() }
+    var url by remember(saved.data) { mutableStateOf(saved.data?.url.orEmpty()) }
+    var message by remember { mutableStateOf<String?>(null) }
+    SectionTitle("Aviso de privacidad")
+    StateBox(saved.loading, saved.error, false, "", onRetry = { saved.reload() }) {
+        Column(Modifier.widthIn(max = 560.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Field("Dirección de tu aviso", url, { url = it; message = null }, hint = "Por ejemplo, https://tuempresa.com/privacidad. La verán quienes te pagan o presentan un reclamo")
+            Button(onClick = { scope.launch { message = api.savePrivacyNotice(url.trim()).errorOrNull() ?: if (url.isBlank()) "Aviso quitado" else "Aviso guardado" } }) { Text("Guardar") }
+            message?.let { Text(it) }
+        }
     }
 }
 

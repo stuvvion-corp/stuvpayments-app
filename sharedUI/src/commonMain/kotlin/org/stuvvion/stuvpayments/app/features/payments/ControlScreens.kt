@@ -78,12 +78,33 @@ fun IncidentsScreen(api: PaymentsApi, isOwner: Boolean, canWrite: Boolean, onOpe
                 }
             }
         }
+        FailedReceipts(api, canWrite, onOpen)
     }
     explaining?.let { i -> AiTextDialog("Qué pasó y qué hacer", "Es una sugerencia de la IA: compruébala antes de actuar.", { explaining = null }) { api.explainIncident(i.id) } }
     resolving?.let { i ->
         var text by remember(i.id) { mutableStateOf("") }
         FormDialog("Resolver diferencia", "Marcar como resuelta", text.trim().length >= 5, { resolving = null; list.reload() }, submit = { api.resolve(i.id, text).errorOrNull() }) {
             Text(explain(i.kind)); Field("Qué se hizo", text, { text = it }, hint = "Queda guardado con tu usuario")
+        }
+    }
+}
+
+/** Correos de confirmación que no llegaron a salir. No ocupa sitio si no hay ninguno. */
+@Composable
+private fun FailedReceipts(api: PaymentsApi, canWrite: Boolean, onOpen: (String) -> Unit) {
+    val scope = rememberCoroutineScope()
+    val list = rememberLoader(Unit) { api.failedReceipts() }
+    var message by remember { mutableStateOf<String?>(null) }
+    if (list.error == null && list.data.isNullOrEmpty() && message == null) return
+    SectionTitle("Confirmaciones de pago sin enviar")
+    message?.let { Text(it) }
+    StateBox(list.loading, list.error, list.data?.isEmpty() == true, "No queda ninguna", onRetry = { list.reload() }) {
+        Text("El correo no salió después de varios intentos. Revisa la dirección con la persona o entrégale el comprobante impreso.", style = MaterialTheme.typography.bodySmall)
+        GlassCard(Modifier.fillMaxWidth()) {
+            list.data.orEmpty().forEach { r ->
+                GlassRow("${r.payerName} · ${formatCents(r.amountCents)}", "${if (r.refund) "Devolución" else "Pago"} del ${dateTime(r.at)} · ${r.reference} · ${r.payerEmail}",
+                    trailing = { if (canWrite) TextButton(onClick = { scope.launch { message = api.retryReceipt(r.id).errorOrNull() ?: "En camino a ${r.payerEmail}"; list.reload() } }) { Text("Reenviar") } }, onClick = { onOpen(r.obligationId) })
+            }
         }
     }
 }

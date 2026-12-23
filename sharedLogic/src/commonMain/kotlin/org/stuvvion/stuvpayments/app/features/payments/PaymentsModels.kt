@@ -122,6 +122,11 @@ import kotlinx.serialization.Serializable
 /** [requireBuyer]: cada cobro nuevo debe identificar al cliente. */
 @Serializable class ChargeSettings(val requireBuyer: Boolean)
 
+/** Correo de confirmación que no salió. [refund]: confirma una devolución. */
+@Serializable class FailedReceipt(val id: String, val obligationId: String, val refund: Boolean, val reference: String, val payerName: String, val payerEmail: String, val amountCents: Long, val at: String)
+/** [url] vacía: sin aviso. */
+@Serializable class PrivacyNotice(val url: String)
+
 @Serializable class ErasureRequest(val identifier: String)
 /** [retained] se conservan hasta [retainedUntil] como máximo, sin el correo. [pending] no se tocan. */
 @Serializable class ErasureSummary(val erased: Int, val retained: Int, val pending: Int, val retainedUntil: String? = null)
