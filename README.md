@@ -38,3 +38,7 @@ Se activa en Ajustes, es opcional y vale para ese equipo. La comprueba el sistem
 ## Impresión
 
 Se usa el diálogo de impresión del sistema: aparece cualquier impresora instalada en el equipo, y el comprobante se adapta al ancho del papel (térmico de 58 y 80 mm, u hoja). Una impresora sin controlador para ese sistema no aparece.
+
+## Permisos
+
+El propietario de la organización ve todo. Un operador crea cobros, pero solo registra pagos en caja si el propietario se lo permite en Accesos. Quien está en solo consulta no cambia nada. Facturación automática, conexiones y eliminación de datos personales son solo del propietario. El servidor comprueba cada permiso; la app solo oculta lo que no corresponde.

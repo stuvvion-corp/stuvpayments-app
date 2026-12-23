@@ -51,11 +51,34 @@ class PaymentsApi(private val http: HttpClient, private val managementUrl: Strin
     suspend fun audit(before: Long? = null, limit: Int = 50): ApiResult<List<AuditEvent>> = http.callApi { get("api/v1/audit") { parameter("before", before); parameter("limit", limit) } }
 
     suspend fun apiKeys(): ApiResult<List<ApiKey>> = http.callApi { get("api/v1/api-keys") }
-    suspend fun createApiKey(name: String): ApiResult<ApiKey> = http.callApi { post("api/v1/api-keys") { contentType(ContentType.Application.Json); setBody(ApiKeyRequest(name)) } }
+    suspend fun createApiKey(name: String, canRecordPayments: Boolean): ApiResult<ApiKey> = http.callApi { post("api/v1/api-keys") { contentType(ContentType.Application.Json); setBody(ApiKeyRequest(name, canRecordPayments)) } }
     suspend fun revokeApiKey(id: String): ApiResult<Unit> = http.callApi { delete("api/v1/api-keys/$id") }
 
     suspend fun readOnlyMembers(): ApiResult<List<String>> = http.callApi { get("api/v1/access/read-only") }
     suspend fun setReadOnly(userId: String, readOnly: Boolean): ApiResult<Unit> = http.callApi { put("api/v1/access/read-only/$userId") { contentType(ContentType.Application.Json); setBody(ReadOnlyFlag(readOnly)) } }
+
+    suspend fun cashiers(): ApiResult<List<String>> = http.callApi { get("api/v1/access/cashiers") }
+    suspend fun setCashier(userId: String, allowed: Boolean): ApiResult<Unit> = http.callApi { put("api/v1/access/cashiers/$userId") { contentType(ContentType.Application.Json); setBody(CashierFlag(allowed)) } }
+
+    suspend fun invoicingSettings(): ApiResult<InvoicingSettings> = http.callApi { get("api/v1/invoicing-settings") }
+    suspend fun emissionPoints(): ApiResult<List<EmissionPoint>> = http.callApi { get("api/v1/invoicing-settings/emission-points") }
+    suspend fun saveInvoicingSettings(body: InvoicingSettingsRequest): ApiResult<InvoicingSettings> = http.callApi { put("api/v1/invoicing-settings") { contentType(ContentType.Application.Json); setBody(body) } }
+    suspend fun invoicesToReview(): ApiResult<List<Invoice>> = http.callApi { get("api/v1/invoices/attention") }
+    suspend fun invoice(obligationId: String): ApiResult<Invoice> = http.callApi { get("api/v1/obligations/$obligationId/invoice") }
+    suspend fun invoicePdf(obligationId: String): ApiResult<ByteArray> = http.callApi { get("api/v1/obligations/$obligationId/invoice.pdf") { timeout { requestTimeoutMillis = 40_000; socketTimeoutMillis = 40_000 } } }
+    suspend fun setBuyer(obligationId: String, body: Buyer): ApiResult<Unit> = http.callApi { put("api/v1/obligations/$obligationId/buyer") { contentType(ContentType.Application.Json); setBody(body) } }
+    suspend fun recordCreditNote(obligationId: String, number: String): ApiResult<Unit> = http.callApi { post("api/v1/obligations/$obligationId/invoice/credit-note") { contentType(ContentType.Application.Json); setBody(CreditNote(number)) } }
+
+    /** Lo que se eliminaría, sin hacerlo. [identifier]: correo o número de identificación. */
+    suspend fun previewErasure(identifier: String): ApiResult<ErasureSummary> = http.callApi { post("api/v1/personal-data/preview") { contentType(ContentType.Application.Json); setBody(ErasureRequest(identifier)) } }
+    suspend fun eraseData(identifier: String): ApiResult<ErasureSummary> = http.callApi { post("api/v1/personal-data/erasures") { contentType(ContentType.Application.Json); setBody(ErasureRequest(identifier)) } }
+
+    suspend fun webhook(): ApiResult<Webhook> = http.callApi { get("api/v1/webhook") }
+    suspend fun saveWebhook(url: String): ApiResult<Webhook> = http.callApi { put("api/v1/webhook") { contentType(ContentType.Application.Json); setBody(WebhookRequest(url)) } }
+    suspend fun removeWebhook(): ApiResult<Unit> = http.callApi { delete("api/v1/webhook") }
+    suspend fun testWebhook(): ApiResult<Unit> = http.callApi { post("api/v1/webhook/test") }
+    suspend fun webhookDeliveries(): ApiResult<List<WebhookDelivery>> = http.callApi { get("api/v1/webhook/deliveries") { parameter("limit", 20) } }
+    suspend fun retryDelivery(id: String): ApiResult<Unit> = http.callApi { post("api/v1/webhook/deliveries/$id/retry") }
 
     suspend fun nuveiAccount(): ApiResult<NuveiAccount> = http.callApi { get("api/v1/nuvei-account") }
     suspend fun saveNuveiAccount(body: NuveiAccountRequest): ApiResult<NuveiAccount> = http.callApi { put("api/v1/nuvei-account") { contentType(ContentType.Application.Json); setBody(body) } }

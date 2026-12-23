@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
@@ -11,6 +12,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -19,6 +21,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalUriHandler
@@ -30,6 +33,9 @@ import kotlinx.coroutines.launch
 import org.stuvvion.stuvpayments.app.core.http.ApiResult
 import org.stuvvion.stuvpayments.app.core.http.userMessage
 import org.stuvvion.stuvpayments.app.features.assistant.ReminderDialog
+import org.stuvvion.stuvpayments.app.features.invoicing.BuyerFields
+import org.stuvvion.stuvpayments.app.features.invoicing.BuyerState
+import org.stuvvion.stuvpayments.app.features.invoicing.InvoiceSection
 import org.stuvvion.stuvpayments.app.platform.Receipt
 import org.stuvvion.stuvpayments.app.platform.rememberPrinter
 import org.stuvvion.stuvpayments.app.ui.ConfirmDialog
@@ -98,15 +104,17 @@ fun NewObligationScreen(api: PaymentsApi, onCreated: (String) -> Unit) {
     var amount by remember { mutableStateOf("") }
     var vat by remember { mutableStateOf("15") }
     var due by remember { mutableStateOf("") }
+    var billed by remember { mutableStateOf(false) }
+    val buyer = remember { BuyerState(null) }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     val cents = parseCents(amount)
     val rate = vat.replace(',', '.').toDoubleOrNull()?.takeIf { it >= 0 && it < 100 }
     val emailOk = EMAIL.matches(email.trim())
     val dueOk = due.isBlank() || DATE.matches(due.trim())
-    val ready = name.isNotBlank() && emailOk && concept.isNotBlank() && reference.isNotBlank() && cents != null && rate != null && dueOk
+    val ready = name.isNotBlank() && emailOk && concept.isNotBlank() && reference.isNotBlank() && cents != null && rate != null && dueOk && (!billed || buyer.value != null)
     // Mismos datos, misma clave: reintentar tras un corte no crea otro cobro.
-    val key = remember(name, email, concept, reference, amount, vat, due) { PaymentsApi.newKey() }
+    val key = remember(name, email, concept, reference, amount, vat, due, billed, buyer.value) { PaymentsApi.newKey() }
 
     Screen("Nuevo cobro", "Se crea un enlace para que la persona pague con tarjeta") {
         Column(Modifier.widthIn(max = 560.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -116,12 +124,14 @@ fun NewObligationScreen(api: PaymentsApi, onCreated: (String) -> Unit) {
             Field("Referencia", reference, { reference = it }, hint = "Tu número de factura, contrato o cuota. No se puede repetir")
             Field("Total en dólares, con IVA incluido", amount, { amount = it }, error = if (cents == null) "Ejemplo: 115,00" else null)
             Field("IVA (%)", vat, { vat = it }, error = if (rate == null) "Entre 0 y 99" else null)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) { Switch(billed, { billed = it }); Text("Factura con datos del cliente") }
+            if (billed) BuyerFields(buyer) else if (cents != null && cents >= 5_000) Text("Desde $50.00 la factura electrónica debe identificar al cliente. También puedes completarlo después.", style = MaterialTheme.typography.bodySmall)
             Field("Fecha de vencimiento (opcional)", due, { due = it }, error = if (dueOk) null else "Usa el formato AAAA-MM-DD", hint = "AAAA-MM-DD")
             error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
             Button(enabled = ready && !busy, onClick = {
                 busy = true
                 scope.launch {
-                    val body = NewObligation(reference.trim(), name.trim(), email.trim(), concept.trim(), cents!!, rate!!, due.trim().ifEmpty { null })
+                    val body = NewObligation(reference.trim(), name.trim(), email.trim(), concept.trim(), cents!!, rate!!, due.trim().ifEmpty { null }, if (billed) buyer.value else null)
                     when (val r = api.create(key, body)) {
                         is ApiResult.Success -> onCreated(r.value.id)
                         is ApiResult.Failure -> { error = r.error.userMessage(); busy = false }
@@ -135,7 +145,7 @@ fun NewObligationScreen(api: PaymentsApi, onCreated: (String) -> Unit) {
 @OptIn(ExperimentalLayoutApi::class)
 @Suppress("DEPRECATION") // LocalClipboard aún no tiene API común para texto
 @Composable
-fun ObligationDetailScreen(api: PaymentsApi, id: String, isOwner: Boolean, canWrite: Boolean) {
+fun ObligationDetailScreen(api: PaymentsApi, id: String, isOwner: Boolean, canWrite: Boolean, canCollect: Boolean) {
     val detail = rememberLoader(id) { api.obligation(id) }
     val signatures = rememberLoader(id) { api.signatures(id) }
     val reminders = rememberLoader(id) { api.reminders(id) }
@@ -159,7 +169,8 @@ fun ObligationDetailScreen(api: PaymentsApi, id: String, isOwner: Boolean, canWr
                 if (o.status == "PENDING") {
                     Button(onClick = { clipboard.setText(AnnotatedString(o.paymentUrl)); message = "Enlace copiado" }) { Text("Copiar enlace de pago") }
                     OutlinedButton(onClick = { browser.openUri(o.paymentUrl) }) { Text("Abrir página") }
-                    if (canWrite) { OutlinedButton(onClick = { collecting = true }) { Text("Registrar pago en caja") }; OutlinedButton(onClick = { reminding = true }) { Text("Recordatorio") } }
+                    if (canCollect) OutlinedButton(onClick = { collecting = true }) { Text("Registrar pago en caja") }
+                    if (canWrite) OutlinedButton(onClick = { reminding = true }) { Text("Recordatorio") }
                 }
                 if (canWrite) OutlinedButton(onClick = { signing = true }) { Text("Pedir firma") }
                 OutlinedButton(onClick = { scope.launch { message = printer(receipt(d, signatures.data?.lastOrNull())) } }) { Text("Imprimir") }
@@ -169,7 +180,7 @@ fun ObligationDetailScreen(api: PaymentsApi, id: String, isOwner: Boolean, canWr
             message?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
             GlassCard(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    InfoRow("Concepto", o.concept); InfoRow("Correo", o.payerEmail); InfoRow("IVA incluido", "${o.vatPercent.toString().removeSuffix(".0")} %")
+                    InfoRow("Concepto", o.concept); InfoRow("Correo", o.payerEmail.ifEmpty { "Eliminado" }); InfoRow("IVA incluido", "${o.vatPercent.toString().removeSuffix(".0")} %")
                     InfoRow("Vence", o.dueDate ?: "Sin fecha"); InfoRow("Creado", dateTime(o.createdAt))
                 }
             }
@@ -183,9 +194,10 @@ fun ObligationDetailScreen(api: PaymentsApi, id: String, isOwner: Boolean, canWr
                         trailing = { Row2 { if (isOwner && p.status == "APPROVED") TextButton(onClick = { refunding = p }) { Text("Devolver") }; StatusChip(p.status) } })
                 }
             }
+            InvoiceSection(api, o, isOwner, canWrite) { detail.reload() }
             if (!reminders.data.isNullOrEmpty()) {
                 SectionTitle("Recordatorios")
-                GlassCard(Modifier.fillMaxWidth()) { reminders.data.orEmpty().forEach { GlassRow(it.recipient, "${dateTime(it.createdAt)} · ${if (it.automatic) "Automático" else "Enviado por una persona"}", trailing = { StatusChip(it.status) }) } }
+                GlassCard(Modifier.fillMaxWidth()) { reminders.data.orEmpty().forEach { GlassRow(it.recipient.ifEmpty { "Correo eliminado" }, "${dateTime(it.createdAt)} · ${if (it.automatic) "Automático" else "Enviado por una persona"}", trailing = { StatusChip(it.status) }) } }
             }
             SectionTitle("Firmas del cliente")
             StateBox(signatures.loading, signatures.error, signatures.data?.isEmpty() == true, "Sin firmas", onRetry = { signatures.reload() }) {

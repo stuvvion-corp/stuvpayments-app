@@ -9,7 +9,12 @@ import kotlinx.serialization.Serializable
 @Serializable data class Obligation(
     val id: String, val reference: String, val payerName: String, val payerEmail: String, val concept: String, val amountCents: Long, val vatPercent: Double,
     val dueDate: String? = null, val status: String, val paymentUrl: String, val createdAt: String,
+    /** A nombre de quién va la factura. null: consumidor final. */
+    val buyer: Buyer? = null,
 )
+
+/** [idType]: RUC, CEDULA, PASSPORT o FOREIGN. */
+@Serializable data class Buyer(val idType: String, val idNumber: String, val name: String, val address: String? = null)
 
 @Serializable class Payment(
     val id: String, val obligationId: String, val providerTransaction: String, val authorizationCode: String? = null, val amountCents: Long, val excess: Boolean, val status: String,
@@ -22,7 +27,7 @@ import kotlinx.serialization.Serializable
 @Serializable class ObligationDetail(val obligation: Obligation, val payments: List<Payment>)
 
 @Serializable class NewObligation(
-    val reference: String, val payerName: String, val payerEmail: String, val concept: String, val amountCents: Long, val vatPercent: Double, val dueDate: String? = null,
+    val reference: String, val payerName: String, val payerEmail: String, val concept: String, val amountCents: Long, val vatPercent: Double, val dueDate: String? = null, val buyer: Buyer? = null,
 )
 
 @Serializable class NuveiAccount(val displayName: String, val environment: String, val appCode: String, val enabled: Boolean, val callbackUrl: String)
@@ -38,17 +43,18 @@ import kotlinx.serialization.Serializable
 @Serializable data class AccessWindow(val day: Int, val from: String, val to: String)
 /** [userId] null: regla general. */
 @Serializable class AccessSchedule(val userId: String? = null, val timeZone: String, val windows: List<AccessWindow>)
-@Serializable class MyAccess(val allowedNow: Boolean, val schedule: AccessSchedule? = null, val readOnly: Boolean = false)
+@Serializable class MyAccess(val allowedNow: Boolean, val schedule: AccessSchedule? = null, val readOnly: Boolean = false, val canRecordPayments: Boolean = false)
 @Serializable class ReadOnlyFlag(val readOnly: Boolean)
+@Serializable class CashierFlag(val allowed: Boolean)
 /** [cutoff] "HH:mm" o null: medianoche. */
 @Serializable data class CollectionCalendar(val cutoff: String? = null, val skipWeekends: Boolean, val holidays: List<String>)
 @Serializable class DailyClose(
     val day: String, val channel: String, val count: Long, val grossCents: Long, val refundCount: Long, val refundCents: Long, val settledCount: Long, val netCents: Long,
 )
 @Serializable class AuditEvent(val id: Long, val at: String, val actor: String, val email: String? = null, val ip: String, val action: String, val target: String, val status: Int)
-@Serializable class ApiKeyRequest(val name: String)
+@Serializable class ApiKeyRequest(val name: String, val canRecordPayments: Boolean)
 /** [secret] solo llega al crearla. */
-@Serializable class ApiKey(val id: String, val name: String, val prefix: String, val createdAt: String, val revokedAt: String? = null, val secret: String? = null)
+@Serializable class ApiKey(val id: String, val name: String, val prefix: String, val createdAt: String, val revokedAt: String? = null, val canRecordPayments: Boolean = false, val secret: String? = null)
 @Serializable class Member(val id: String, val email: String, val displayName: String, val role: String, val enabled: Boolean)
 
 @Serializable class Statement(val statement: String)
@@ -79,3 +85,23 @@ import kotlinx.serialization.Serializable
 @Serializable class ReminderRule(val enabled: Boolean, val days: List<Int>, val replyTo: String, val subject: String, val body: String, val available: Boolean = true)
 @Serializable class Reminder(val id: String, val automatic: Boolean, val recipient: String, val status: String, val createdAt: String)
 @Serializable class ReminderText(val text: String)
+
+@Serializable class InvoicingSettings(val available: Boolean, val enabled: Boolean, val emissionPointId: String? = null, val emissionPoint: String? = null)
+@Serializable class InvoicingSettingsRequest(val enabled: Boolean, val emissionPointId: String)
+/** [environment]: 1 pruebas, 2 producción. */
+@Serializable data class EmissionPoint(val id: String, val label: String, val environment: Int, val hasCertificate: Boolean)
+@Serializable class Invoice(
+    val obligationId: String, val reference: String, val payerName: String, val amountCents: Long, val status: String, val totalCents: Long? = null, val authorizationNumber: String? = null,
+    val lastError: String? = null, val hasPdf: Boolean = false, val refunded: Boolean = false, val needsCreditNote: Boolean = false, val creditNote: String? = null,
+)
+@Serializable class CreditNote(val number: String)
+
+@Serializable class ErasureRequest(val identifier: String)
+/** [retained] se conservan hasta [retainedUntil] como máximo, sin el correo. [pending] no se tocan. */
+@Serializable class ErasureSummary(val erased: Int, val retained: Int, val pending: Int, val retainedUntil: String? = null)
+
+@Serializable class WebhookRequest(val url: String)
+/** [secret] solo llega al crearlo. */
+@Serializable class Webhook(val url: String? = null, val secret: String? = null)
+/** [lastStatus] 0: no hubo respuesta. */
+@Serializable class WebhookDelivery(val id: String, val type: String, val createdAt: String, val attempts: Int, val lastStatus: Int? = null, val deliveredAt: String? = null, val pending: Boolean)
