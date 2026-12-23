@@ -84,6 +84,8 @@ internal fun auditLabel(action: String): String {
         path == "alerts/{id}/review" -> "Revisar alerta"
         path == "alert-settings" -> "Cambiar correo de alertas"
         path == "charge-settings" -> "Cambiar si se pide la identificación del cliente"
+        path == "receipts/{id}/retry" -> "Reenviar confirmación de pago"
+        path == "privacy-notice" -> "Cambiar aviso de privacidad"
         path == "webhook" -> if (method == "DELETE") "Quitar avisos de pago" else "Cambiar avisos de pago"
         path == "webhook/test" -> "Probar avisos de pago"
         path == "webhook/deliveries/{id}/retry" -> "Reenviar aviso de pago"
