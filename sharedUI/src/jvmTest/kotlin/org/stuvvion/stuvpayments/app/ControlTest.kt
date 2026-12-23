@@ -22,7 +22,9 @@ import org.stuvvion.stuvpayments.app.core.config.EnvironmentConfig
 import org.stuvvion.stuvpayments.app.core.storage.InMemorySecureStorage
 import org.stuvvion.stuvpayments.app.di.AppContainer
 import org.stuvvion.stuvpayments.app.features.claims.ClaimsScreen
+import org.stuvvion.stuvpayments.app.features.control.AlertsScreen
 import org.stuvvion.stuvpayments.app.features.control.ApiKeysScreen
+import org.stuvvion.stuvpayments.app.features.control.AvailabilitySection
 import org.stuvvion.stuvpayments.app.features.control.PersonalDataScreen
 import org.stuvvion.stuvpayments.app.features.control.auditLabel
 import org.stuvvion.stuvpayments.app.features.control.parseDates
@@ -165,6 +167,28 @@ class ControlTest {
             onNodeWithText("R-000007", substring = true).performClick()
             waitUntil("detalle", 10_000) { onAllNodesWithText("Cerrar").fetchSemanticsNodes().isNotEmpty() }
             onAllNodesWithText("Responder").assertCountEquals(0)
+        }
+    }
+
+    @Test fun theOwnerClosesAnAlertWithANote() {
+        val alerts = """[{"id":"a1","kind":"REFUNDS","who":"ana@x.ec","day":"2026-12-23","count":6,"createdAt":"2026-12-23T15:00:00Z"}]"""
+        withServer(mapOf("/api/v1/alerts" to alerts, "/api/v1/alert-settings" to """{"email":"","available":false}""")) { app ->
+            runComposeUiTest {
+                setContent { MaterialTheme { AlertsScreen(app.payments, isOwner = true) } }
+                fun see(text: String) = waitUntil(text, 10_000) { onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isNotEmpty() }
+                see("Devolvió 6 pagos"); see("aún no tiene correo configurado"); onNodeWithText("Revisar").performClick()
+                see("devolvió 6 pagos el 2026-12-23"); onNodeWithText("Marcar como revisada").assertIsNotEnabled()
+                onNodeWithText("Qué encontraste").performTextInput("Feria cancelada"); onNodeWithText("Marcar como revisada").performClick()
+                waitUntil("envío", 10_000) { sent.any { it == """POST /api/v1/alerts/a1/review {"note":"Feria cancelada"}""" } }
+            }
+        }
+    }
+
+    @Test fun theAvailabilityOfEachMonthIsShown() = withServer(mapOf("/api/v1/availability" to """[{"month":"2026-12","percent":99.913,"downSeconds":1920,"outages":[{"from":"2026-12-20T15:00:00Z","to":"2026-12-20T15:32:00Z"}]}]""")) { app ->
+        runComposeUiTest {
+            setContent { MaterialTheme { AvailabilitySection(app.payments) } }
+            waitUntil("mes", 10_000) { onAllNodesWithText("99.913 %").fetchSemanticsNodes().isNotEmpty() }
+            onNodeWithText("1 interrupción, 32 min en total. Última: 2026-12-20 10:00").assertExists()
         }
     }
 

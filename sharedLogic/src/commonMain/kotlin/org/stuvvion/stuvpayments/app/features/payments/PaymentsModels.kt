@@ -109,6 +109,16 @@ import kotlinx.serialization.Serializable
 @Serializable class ClaimSettings(val responseDays: Int)
 @Serializable class ClaimAnswer(val text: String)
 
+@Serializable class ActivityAlert(val id: String, val kind: String, val who: String, val day: String, val count: Long, val createdAt: String, val reviewedAt: String? = null, val note: String? = null)
+@Serializable class AlertReview(val note: String)
+@Serializable class AlertEmail(val email: String)
+/** [available] false: el servidor no tiene correo configurado. */
+@Serializable class AlertSettings(val email: String, val available: Boolean)
+
+@Serializable class Outage(val from: String, val to: String)
+/** [outages]: primero la más reciente. */
+@Serializable class MonthlyAvailability(val month: String, val percent: Double, val downSeconds: Long, val outages: List<Outage>)
+
 @Serializable class ErasureRequest(val identifier: String)
 /** [retained] se conservan hasta [retainedUntil] como máximo, sin el correo. [pending] no se tocan. */
 @Serializable class ErasureSummary(val erased: Int, val retained: Int, val pending: Int, val retainedUntil: String? = null)

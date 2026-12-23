@@ -92,6 +92,7 @@ fun ReportsScreen(api: PaymentsApi, isOwner: Boolean) {
                 }
             }
         }
+        AvailabilitySection(api)
         if (isOwner) CalendarSettings(api)
     }
 }

@@ -10,6 +10,7 @@ import org.stuvvion.stuvpayments.app.core.auth.SessionUser
 import org.stuvvion.stuvpayments.app.di.AppContainer
 import org.stuvvion.stuvpayments.app.features.assistant.AssistantScreen
 import org.stuvvion.stuvpayments.app.features.claims.ClaimsScreen
+import org.stuvvion.stuvpayments.app.features.control.AlertsScreen
 import org.stuvvion.stuvpayments.app.features.control.ApiKeysScreen
 import org.stuvvion.stuvpayments.app.features.control.AuditScreen
 import org.stuvvion.stuvpayments.app.features.control.PersonalDataScreen
@@ -32,12 +33,12 @@ import org.stuvvion.stuvpayments.app.ui.rememberLoader
 enum class Route(val title: String, val icon: ImageVector, val ownerOnly: Boolean = false) {
     Home("Inicio", AppIcons.Home), New("Nuevo cobro", AppIcons.New), Obligations("Cobros", AppIcons.List), Assistant("Asistente", AppIcons.Assistant), Incidents("Diferencias", AppIcons.Alert), Claims("Reclamos", AppIcons.Claim),
     Invoices("Facturas", AppIcons.Invoice), Reports("Cierre y reportes", AppIcons.Chart),
-    Settlement("Conciliación", AppIcons.Upload, true), Reminders("Recordatorios", AppIcons.Mail, true), Access("Accesos", AppIcons.Clock, true), Audit("Bitácora", AppIcons.Shield, true),
+    Settlement("Conciliación", AppIcons.Upload, true), Reminders("Recordatorios", AppIcons.Mail, true), Access("Accesos", AppIcons.Clock, true), Audit("Bitácora", AppIcons.Shield, true), Alerts("Alertas", AppIcons.Bell, true),
     Nuvei("Nuvei", AppIcons.Card, true), Keys("Conexiones", AppIcons.Link, true), Personal("Datos personales", AppIcons.Person, true), Settings("Ajustes", AppIcons.Settings),
 }
 
 /** Lo que ve quien solo consulta. */
-private val READ_ONLY = setOf(Route.Home, Route.Obligations, Route.Incidents, Route.Claims, Route.Invoices, Route.Reports, Route.Audit, Route.Settings)
+private val READ_ONLY = setOf(Route.Home, Route.Obligations, Route.Incidents, Route.Claims, Route.Invoices, Route.Reports, Route.Audit, Route.Alerts, Route.Settings)
 private val PRIMARY = setOf(Route.Home.name, Route.New.name, Route.Obligations.name)
 
 /** Los operadores cobran, piden firmas e imprimen; la administración se muestra solo a OWNER, y el backend la vuelve a autorizar. */
@@ -72,6 +73,7 @@ fun AppNavigation(user: SessionUser, container: AppContainer, appearance: String
             Route.Personal -> PersonalDataScreen(api)
             Route.Reports -> ReportsScreen(api, isOwner)
             Route.Audit -> AuditScreen(api)
+            Route.Alerts -> AlertsScreen(api, isOwner)
             Route.Keys -> ApiKeysScreen(api)
             Route.Settlement -> SettlementScreen(api)
             Route.Reminders -> ReminderRuleScreen(api)

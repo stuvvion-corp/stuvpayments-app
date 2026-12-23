@@ -41,4 +41,4 @@ Se usa el diálogo de impresión del sistema: aparece cualquier impresora instal
 
 ## Permisos
 
-El propietario de la organización ve todo. Un operador crea cobros, pero solo registra pagos en caja si el propietario se lo permite en Accesos. Quien está en solo consulta no cambia nada. Facturación automática, conexiones, plazo de reclamos y eliminación de datos personales son solo del propietario. El servidor comprueba cada permiso; la app solo oculta lo que no corresponde.
+El propietario de la organización ve todo. Un operador crea cobros, pero solo registra pagos en caja si el propietario se lo permite en Accesos. Quien está en solo consulta no cambia nada. Facturación automática, conexiones, alertas, plazo de reclamos y eliminación de datos personales son solo del propietario. El servidor comprueba cada permiso; la app solo oculta lo que no corresponde.

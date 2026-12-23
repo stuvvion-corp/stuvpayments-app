@@ -99,6 +99,9 @@ fun ApiError.userMessage(): String = when (this) {
 /** Mensajes de negocio de stuvpayments que una persona puede provocar. Los demás se muestran como llegan. */
 private fun spanish(message: String): String = when {
     message == "reference already exists" -> "Ya existe un cobro con esa referencia"
+    message == "the alert is already reviewed" -> "Esa alerta ya está revisada"
+    message.startsWith("note must have") -> "Escribe qué encontraste, entre 5 y 500 caracteres"
+    message == "email is not valid" -> "Escribe un correo válido"
     message == "the claim is already answered" -> "Ese reclamo ya tiene respuesta"
     message.startsWith("answer must have") -> "La respuesta debe tener entre 10 y 2000 caracteres"
     message.startsWith("description must have") -> "Cuenta qué pasó en 10 a 2000 caracteres"

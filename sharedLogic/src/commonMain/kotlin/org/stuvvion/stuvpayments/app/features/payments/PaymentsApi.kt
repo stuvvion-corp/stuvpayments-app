@@ -82,6 +82,13 @@ class PaymentsApi(private val http: HttpClient, private val managementUrl: Strin
     suspend fun claimSettings(): ApiResult<ClaimSettings> = http.callApi { get("api/v1/claim-settings") }
     suspend fun saveClaimSettings(days: Int): ApiResult<ClaimSettings> = http.callApi { put("api/v1/claim-settings") { contentType(ContentType.Application.Json); setBody(ClaimSettings(days)) } }
 
+    /** Primero las que están por revisar. */
+    suspend fun alerts(): ApiResult<List<ActivityAlert>> = http.callApi { get("api/v1/alerts") }
+    suspend fun reviewAlert(id: String, note: String): ApiResult<Unit> = http.callApi { post("api/v1/alerts/$id/review") { contentType(ContentType.Application.Json); setBody(AlertReview(note)) } }
+    suspend fun alertSettings(): ApiResult<AlertSettings> = http.callApi { get("api/v1/alert-settings") }
+    suspend fun saveAlertEmail(email: String): ApiResult<AlertSettings> = http.callApi { put("api/v1/alert-settings") { contentType(ContentType.Application.Json); setBody(AlertEmail(email)) } }
+    suspend fun availability(): ApiResult<List<MonthlyAvailability>> = http.callApi { get("api/v1/availability") }
+
     /** Lo que se eliminaría, sin hacerlo. [identifier]: correo o número de identificación. */
     suspend fun previewErasure(identifier: String): ApiResult<ErasureSummary> = http.callApi { post("api/v1/personal-data/preview") { contentType(ContentType.Application.Json); setBody(ErasureRequest(identifier)) } }
     suspend fun eraseData(identifier: String): ApiResult<ErasureSummary> = http.callApi { post("api/v1/personal-data/erasures") { contentType(ContentType.Application.Json); setBody(ErasureRequest(identifier)) } }
