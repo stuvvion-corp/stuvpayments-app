@@ -93,6 +93,8 @@ import kotlinx.serialization.Serializable
 @Serializable class Invoice(
     val obligationId: String, val reference: String, val payerName: String, val amountCents: Long, val status: String, val totalCents: Long? = null, val authorizationNumber: String? = null,
     val lastError: String? = null, val hasPdf: Boolean = false, val refunded: Boolean = false, val needsCreditNote: Boolean = false, val creditNote: String? = null,
+    /** PENDING, SENT, AUTHORIZED, REJECTED o NOT_ALLOWED. */
+    val creditNoteStatus: String? = null, val creditNoteError: String? = null, val hasCreditNotePdf: Boolean = false,
 )
 @Serializable class CreditNote(val number: String)
 

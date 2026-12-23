@@ -209,7 +209,8 @@ fun ObligationDetailScreen(api: PaymentsApi, id: String, isOwner: Boolean, canWr
         if (collecting) DirectPaymentDialog(api, o) { collecting = false; detail.reload() }
         refunding?.let { p ->
             val text = if (p.channel == "CARD") "Se devolverán ${formatCents(p.amountCents)} a la tarjeta con la que se pagó. No se puede deshacer." else "Se anotará que devolviste ${formatCents(p.amountCents)}. El dinero lo entregas tú: aquí no se transfiere nada."
-            ConfirmDialog("Devolver el pago", text, "Devolver", { refunding = null; detail.reload() }) {
+            val warning = if (o.buyer == null) "\n\nSi este pago ya se facturó, fue a consumidor final: el SRI no permite corregir esas facturas con nota de crédito. Consulta con tu contador antes de devolverlo." else ""
+            ConfirmDialog("Devolver el pago", text + warning, "Devolver", { refunding = null; detail.reload() }) {
                 val r = api.refund(p.id)
                 if (r is ApiResult.Success) message = if (r.value.status == "REVERSED") "Pago devuelto" else "Devolución pedida. Se confirmará cuando Nuvei avise"
                 r.errorOrNull()

@@ -2,6 +2,8 @@ package org.stuvvion.stuvpayments.app
 
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.ComposeUiTest
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
@@ -96,6 +98,22 @@ class ControlTest {
             see("Número de identificación"); onNodeWithText("Guardar").assertIsNotEnabled()
             onNodeWithText("Número de identificación").performTextInput("1710034065"); onNodeWithText("Guardar").performClick()
             waitUntil("envío", 10_000) { sent.any { it == """PUT /api/v1/obligations/1/buyer {"idType":"CEDULA","idNumber":"1710034065","name":"Luz Paz"}""" } }
+        }
+    }
+
+    @Test fun aStoppedCreditNoteOffersOnlyWhatCanBeDone() {
+        fun invoice(status: String) = """{"obligationId":"1","reference":"F-1","payerName":"Luz Paz","amountCents":11500,"status":"AUTHORIZED","refunded":true,"needsCreditNote":true,"creditNoteStatus":"$status","creditNoteError":"número"}"""
+        fun show(status: String, title: String, test: ComposeUiTest.() -> Unit) = withServer(mapOf("/api/v1/obligations/1" to detail("REFUNDED", ""), "/api/v1/obligations/1/invoice" to invoice(status))) { app ->
+            runComposeUiTest {
+                setContent { MaterialTheme { ObligationDetailScreen(app.payments, "1", isOwner = true, canWrite = true, canCollect = true) } }
+                waitUntil(title, 10_000) { onAllNodesWithText(title, substring = true).fetchSemanticsNodes().isNotEmpty() }
+                test()
+            }
+        }
+        show("NOT_ALLOWED", "No admite nota de crédito") { onAllNodesWithText("Emitir otra vez").assertCountEquals(0); onNodeWithText("Anotar cómo se resolvió").assertExists() }
+        show("REJECTED", "Nota de crédito rechazada") {
+            onNodeWithText("Emitir otra vez").performClick()
+            waitUntil("envío", 10_000) { sent.any { it == "POST /api/v1/obligations/1/invoice/credit-note/retry" } }
         }
     }
 
