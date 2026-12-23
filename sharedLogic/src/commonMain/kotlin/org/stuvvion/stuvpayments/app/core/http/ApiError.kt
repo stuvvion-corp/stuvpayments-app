@@ -129,6 +129,7 @@ private fun spanish(message: String): String = when {
     message == "the invoice can no longer be changed" -> "La factura ya se emitió o el pago se devolvió: ya no se puede cambiar"
     message == "electronic invoicing is not available" -> "Facturación no responde o tu organización no la tiene contratada"
     message == "electronic invoicing is not configured" -> "El servidor todavía no está conectado con Facturación"
+    message in setOf("the credit note is not issued yet", "the invoice does not need a credit note", "the invoice does not admit a credit note") -> "La nota de crédito cambió de estado. Actualiza la pantalla"
     message == "the issuer has no valid certificate" -> "Ese emisor no tiene un certificado de firma vigente. Cárgalo en Facturación"
     message == "unknown emission point" -> "Ese punto de emisión ya no está activo. Elige otro"
     message == "url must be https://host/path" -> "Escribe una dirección pública que empiece con https://"

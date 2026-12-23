@@ -65,7 +65,10 @@ class PaymentsApi(private val http: HttpClient, private val managementUrl: Strin
     suspend fun saveInvoicingSettings(body: InvoicingSettingsRequest): ApiResult<InvoicingSettings> = http.callApi { put("api/v1/invoicing-settings") { contentType(ContentType.Application.Json); setBody(body) } }
     suspend fun invoicesToReview(): ApiResult<List<Invoice>> = http.callApi { get("api/v1/invoices/attention") }
     suspend fun invoice(obligationId: String): ApiResult<Invoice> = http.callApi { get("api/v1/obligations/$obligationId/invoice") }
-    suspend fun invoicePdf(obligationId: String): ApiResult<ByteArray> = http.callApi { get("api/v1/obligations/$obligationId/invoice.pdf") { timeout { requestTimeoutMillis = 40_000; socketTimeoutMillis = 40_000 } } }
+    suspend fun invoicePdf(obligationId: String): ApiResult<ByteArray> = pdf("api/v1/obligations/$obligationId/invoice.pdf")
+    suspend fun creditNotePdf(obligationId: String): ApiResult<ByteArray> = pdf("api/v1/obligations/$obligationId/credit-note.pdf")
+    suspend fun retryCreditNote(obligationId: String): ApiResult<Unit> = http.callApi { post("api/v1/obligations/$obligationId/invoice/credit-note/retry") }
+    private suspend fun pdf(path: String): ApiResult<ByteArray> = http.callApi { get(path) { timeout { requestTimeoutMillis = 40_000; socketTimeoutMillis = 40_000 } } }
     suspend fun setBuyer(obligationId: String, body: Buyer): ApiResult<Unit> = http.callApi { put("api/v1/obligations/$obligationId/buyer") { contentType(ContentType.Application.Json); setBody(body) } }
     suspend fun recordCreditNote(obligationId: String, number: String): ApiResult<Unit> = http.callApi { post("api/v1/obligations/$obligationId/invoice/credit-note") { contentType(ContentType.Application.Json); setBody(CreditNote(number)) } }
 

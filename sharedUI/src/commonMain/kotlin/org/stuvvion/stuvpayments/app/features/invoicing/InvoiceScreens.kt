@@ -46,15 +46,19 @@ import org.stuvvion.stuvpayments.app.ui.errorOrNull
 import org.stuvvion.stuvpayments.app.ui.rememberLoader
 
 internal fun invoiceLabel(i: Invoice): String = when {
-    i.needsCreditNote -> "Falta la nota de crédito"
-    i.creditNote != null -> "Con nota de crédito ${i.creditNote}"
+    i.needsCreditNote && i.creditNoteStatus == "NOT_ALLOWED" -> "No admite nota de crédito"
+    i.needsCreditNote -> "Nota de crédito rechazada"
+    i.creditNote != null -> "Pago devuelto: ${i.creditNote}"
+    i.creditNoteStatus != null || i.refunded && i.status == "AUTHORIZED" -> "Emitiendo la nota de crédito"
     else -> when (i.status) {
         "PENDING" -> "Por emitir"; "NEEDS_DATA" -> "Faltan datos"; "SENT" -> "Esperando al SRI"; "AUTHORIZED" -> "Autorizada"; "REJECTED" -> "Rechazada"; "CANCELLED" -> "No se emitió"; else -> i.status
     }
 }
 
 private fun explain(i: Invoice): String? = when {
-    i.needsCreditNote -> "El pago se devolvió después de facturarlo. Emite la nota de crédito en Facturación y anota aquí su número."
+    i.needsCreditNote && i.creditNoteStatus == "NOT_ALLOWED" -> "El pago se devolvió, pero el SRI no permite notas de crédito para facturas a consumidor final. Consulta con tu contador y anota aquí cómo se resolvió."
+    i.needsCreditNote -> "El pago se devolvió y no se pudo emitir la nota de crédito." + i.creditNoteError?.let { " Motivo: $it" }.orEmpty()
+    i.creditNote == null && i.creditNoteError != null -> "Facturación no ha aceptado la nota de crédito todavía (${i.creditNoteError}). Se sigue intentando."
     i.status == "NEEDS_DATA" -> "Desde $50.00 la factura debe llevar la identificación del cliente. Complétala y se emitirá sola."
     i.status == "REJECTED" -> "Corrige los datos y vuelve a emitirla." + i.lastError?.let { " Motivo: $it" }.orEmpty()
     i.status == "PENDING" && i.lastError != null -> "Facturación no la ha aceptado todavía (${i.lastError}). Se sigue intentando."
@@ -89,11 +93,14 @@ fun InvoiceSection(api: PaymentsApi, o: Obligation, isOwner: Boolean, canWrite: 
         }
         val editable = i == null && o.status in setOf("PENDING", "PAID") || i != null && !i.refunded && i.status in setOf("PENDING", "NEEDS_DATA", "REJECTED")
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            if (i?.hasPdf == true) OutlinedButton(onClick = {
-                scope.launch { message = when (val r = api.invoicePdf(o.id)) { is ApiResult.Success -> save("factura-${o.reference.filter { it.isLetterOrDigit() || it == '-' }}.pdf", r.value); is ApiResult.Failure -> r.error.userMessage() } }
-            }) { Text("Guardar factura en PDF") }
+            fun download(name: String, load: suspend (String) -> ApiResult<ByteArray>) {
+                scope.launch { message = when (val r = load(o.id)) { is ApiResult.Success -> save("$name-${o.reference.filter { it.isLetterOrDigit() || it == '-' }}.pdf", r.value); is ApiResult.Failure -> r.error.userMessage() } }
+            }
+            if (i?.hasPdf == true) OutlinedButton(onClick = { download("factura", api::invoicePdf) }) { Text("Guardar factura en PDF") }
+            if (i?.hasCreditNotePdf == true) OutlinedButton(onClick = { download("nota-de-credito", api::creditNotePdf) }) { Text("Guardar nota de crédito en PDF") }
+            if (isOwner && i?.needsCreditNote == true && i.creditNoteStatus == "REJECTED") Button(onClick = { scope.launch { message = api.retryCreditNote(o.id).errorOrNull(); loader.reload() } }) { Text("Emitir otra vez") }
             if (canWrite && editable) OutlinedButton(onClick = { editing = true }) { Text(if (i?.status == "REJECTED") "Corregir y emitir otra vez" else "Datos de la factura") }
-            if (isOwner && i?.needsCreditNote == true) OutlinedButton(onClick = { noting = true }) { Text("Anotar nota de crédito") }
+            if (isOwner && i?.needsCreditNote == true) OutlinedButton(onClick = { noting = true }) { Text("Anotar cómo se resolvió") }
         }
         message?.let { Text(it, color = MaterialTheme.colorScheme.error) }
     }
@@ -103,8 +110,8 @@ fun InvoiceSection(api: PaymentsApi, o: Obligation, isOwner: Boolean, canWrite: 
     }
     if (noting) {
         var number by remember { mutableStateOf("") }
-        FormDialog("Nota de crédito", "Guardar", number.trim().length >= 3, { noting = false; loader.reload() }, submit = { api.recordCreditNote(o.id, number.trim()).errorOrNull() }) {
-            Text("Primero emítela en Facturación. Aquí solo queda anotada."); Field("Número", number, { number = it }, hint = "Ejemplo: 001-001-000000123")
+        FormDialog("Cómo se resolvió", "Guardar", number.trim().length in 3..60, { noting = false; loader.reload() }, submit = { api.recordCreditNote(o.id, number.trim()).errorOrNull() }) {
+            Text("Queda anotado y la factura deja de pedir atención. No emite ningún documento."); Field("Número o explicación breve", number, { number = it }, hint = "Ejemplo: 001-001-000000123", error = if (number.trim().length <= 60) null else "Máximo 60 caracteres")
         }
     }
 }
