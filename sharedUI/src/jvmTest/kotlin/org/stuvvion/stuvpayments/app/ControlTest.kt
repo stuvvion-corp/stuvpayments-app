@@ -2,9 +2,11 @@ package org.stuvvion.stuvpayments.app
 
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.runComposeUiTest
 import com.sun.net.httpserver.HttpServer
 import java.net.InetSocketAddress
@@ -17,6 +19,8 @@ import org.stuvvion.stuvpayments.app.core.config.AppEnvironment
 import org.stuvvion.stuvpayments.app.core.config.EnvironmentConfig
 import org.stuvvion.stuvpayments.app.core.storage.InMemorySecureStorage
 import org.stuvvion.stuvpayments.app.di.AppContainer
+import org.stuvvion.stuvpayments.app.features.control.ApiKeysScreen
+import org.stuvvion.stuvpayments.app.features.control.PersonalDataScreen
 import org.stuvvion.stuvpayments.app.features.control.auditLabel
 import org.stuvvion.stuvpayments.app.features.control.parseDates
 import org.stuvvion.stuvpayments.app.features.payments.ObligationDetailScreen
@@ -43,7 +47,7 @@ class ControlTest {
 
     @Test fun aCashPaymentAsksOnlyForTheMethod() = withServer(mapOf("/api/v1/obligations/1" to detail("PENDING", ""))) { app ->
         runComposeUiTest {
-            setContent { MaterialTheme { ObligationDetailScreen(app.payments, "1", isOwner = false, canWrite = true) } }
+            setContent { MaterialTheme { ObligationDetailScreen(app.payments, "1", isOwner = false, canWrite = true, canCollect = true) } }
             fun see(text: String) = waitUntil(text, 10_000) { onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isNotEmpty() }
             see("Registrar pago en caja"); onNodeWithText("Registrar pago en caja").performClick()
             see("Transferencia"); onNodeWithText("Transferencia").performClick()
@@ -56,7 +60,7 @@ class ControlTest {
         val pay = """{"id":"9","obligationId":"1","providerTransaction":"CI-1","amountCents":11500,"excess":false,"status":"APPROVED","approvedAt":"2026-12-23T15:00:00Z","channel":"CARD"}"""
         withServer(mapOf("/api/v1/obligations/1" to detail("PAID", pay), "/api/v1/payments/9/refund" to pay)) { app ->
             runComposeUiTest {
-                setContent { MaterialTheme { ObligationDetailScreen(app.payments, "1", isOwner = true, canWrite = true) } }
+                setContent { MaterialTheme { ObligationDetailScreen(app.payments, "1", isOwner = true, canWrite = true, canCollect = true) } }
                 fun see(text: String) = waitUntil(text, 10_000) { onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isNotEmpty() }
                 see("CI-1"); onNodeWithText("Devolver").performClick()
                 see("a la tarjeta con la que se pagó"); assertTrue(sent.none { "refund" in it })
@@ -64,7 +68,7 @@ class ControlTest {
                 see("Se confirmará cuando Nuvei avise"); assertEquals(1, sent.count { "refund" in it })
             }
             runComposeUiTest {
-                setContent { MaterialTheme { ObligationDetailScreen(app.payments, "1", isOwner = false, canWrite = true) } }
+                setContent { MaterialTheme { ObligationDetailScreen(app.payments, "1", isOwner = false, canWrite = true, canCollect = true) } }
                 waitUntil("pago", 10_000) { onAllNodesWithText("CI-1", substring = true).fetchSemanticsNodes().isNotEmpty() }
                 assertEquals(0, onAllNodesWithText("Devolver").fetchSemanticsNodes().size)
             }
@@ -80,6 +84,44 @@ class ControlTest {
             onNodeWithText("Bitácora").performClick()
             waitUntil("fila", 10_000) { onAllNodesWithText("200.1.2.3", substring = true).fetchSemanticsNodes().isNotEmpty() }
             onNodeWithText("Devolver pago").assertExists(); onNodeWithText("Sin permiso").assertExists()
+        }
+    }
+
+    @Test fun aStoppedInvoiceAsksForTheMissingData() = withServer(mapOf("/api/v1/obligations/1" to detail("PAID", ""),
+        "/api/v1/obligations/1/invoice" to """{"obligationId":"1","reference":"F-1","payerName":"Luz Paz","amountCents":11500,"status":"NEEDS_DATA"}""")) { app ->
+        runComposeUiTest {
+            setContent { MaterialTheme { ObligationDetailScreen(app.payments, "1", isOwner = false, canWrite = true, canCollect = false) } }
+            fun see(text: String) = waitUntil(text, 10_000) { onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isNotEmpty() }
+            see("Faltan datos"); onAllNodesWithText("Datos de la factura")[0].performClick()
+            see("Número de identificación"); onNodeWithText("Guardar").assertIsNotEnabled()
+            onNodeWithText("Número de identificación").performTextInput("1710034065"); onNodeWithText("Guardar").performClick()
+            waitUntil("envío", 10_000) { sent.any { it == """PUT /api/v1/obligations/1/buyer {"idType":"CEDULA","idNumber":"1710034065","name":"Luz Paz"}""" } }
+        }
+    }
+
+    @Test fun erasingDataShowsTheConsequencesAndMustBeConfirmed() {
+        val summary = """{"erased":1,"retained":2,"pending":0,"retainedUntil":"2033-12-23"}"""
+        withServer(mapOf("/api/v1/personal-data/preview" to summary, "/api/v1/personal-data/erasures" to summary)) { app ->
+            runComposeUiTest {
+                setContent { MaterialTheme { PersonalDataScreen(app.payments) } }
+                fun see(text: String) = waitUntil(text, 10_000) { onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isNotEmpty() }
+                onNodeWithText("Correo o número de identificación").performTextInput("luz@x.ec"); onNodeWithText("Buscar").performClick()
+                see("2 cobros con pagos"); onNodeWithText("Eliminar datos").performClick()
+                see("No se puede deshacer"); assertTrue(sent.none { "erasures" in it }); onNodeWithText("Eliminar").performClick()
+                see("Datos eliminados"); assertEquals(1, sent.count { it == """POST /api/v1/personal-data/erasures {"identifier":"luz@x.ec"}""" })
+            }
+        }
+    }
+
+    @Test fun theSecretOfTheNoticesIsShownOnce() = withServer(mapOf("/api/v1/webhook" to """{"url":"https://sistema.gob.ec/a","secret":"whsec_1"}""",
+        "/api/v1/webhook/deliveries" to """[{"id":"d1","type":"charge.paid","createdAt":"2026-12-23T15:00:00Z","attempts":9,"lastStatus":500,"pending":false}]""")) { app ->
+        runComposeUiTest {
+            setContent { MaterialTheme { ApiKeysScreen(app.payments) } }
+            fun see(text: String) = waitUntil(text, 10_000) { onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isNotEmpty() }
+            see("tu sistema respondió 500"); onNodeWithText("Reenviar").performClick(); waitUntil("reenvío", 10_000) { sent.any { it == "POST /api/v1/webhook/deliveries/d1/retry" } }
+            onNodeWithText("Cambiar dirección").performClick(); onNodeWithText("Guardar").performClick()
+            see("whsec_1"); onNodeWithText("Copiar y cerrar").performClick()
+            waitUntil("cerrado", 10_000) { onAllNodesWithText("whsec_1", substring = true).fetchSemanticsNodes().isEmpty() }
         }
     }
 

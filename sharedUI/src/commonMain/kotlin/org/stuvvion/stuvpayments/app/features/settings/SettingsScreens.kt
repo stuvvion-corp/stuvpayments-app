@@ -154,6 +154,7 @@ fun AccessScreen(api: PaymentsApi) {
     val schedules = rememberLoader(Unit) { api.schedules() }
     val members = rememberLoader(Unit) { api.members() }
     val readOnly = rememberLoader(Unit) { api.readOnlyMembers() }
+    val cashiers = rememberLoader(Unit) { api.cashiers() }
     var member by remember { mutableStateOf<Member?>(null) }
     var message by remember { mutableStateOf<String?>(null) }
     val current = schedules.data?.firstOrNull { it.userId == member?.id }
@@ -179,6 +180,10 @@ fun AccessScreen(api: PaymentsApi) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         Switch(m.id in readOnly.data.orEmpty(), { on -> scope.launch { message = api.setReadOnly(m.id, on).errorOrNull() ?: if (on) "Ahora solo puede consultar" else "Ya puede operar"; readOnly.reload() } }, enabled = readOnly.data != null)
                         Text("Solo consulta: ve los cobros y la bitácora, no cambia nada")
+                    }
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Switch(m.id in cashiers.data.orEmpty(), { on -> scope.launch { message = api.setCashier(m.id, on).errorOrNull() ?: if (on) "Ya puede registrar pagos en caja" else "Ya no puede registrar pagos en caja"; cashiers.reload() } }, enabled = cashiers.data != null)
+                        Text("Caja: puede registrar pagos en efectivo o por transferencia")
                     }
                 }
                 DAYS.forEachIndexed { i, label ->
