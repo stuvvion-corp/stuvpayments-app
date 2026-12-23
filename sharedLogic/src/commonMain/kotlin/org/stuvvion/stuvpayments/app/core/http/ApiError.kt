@@ -99,6 +99,17 @@ fun ApiError.userMessage(): String = when (this) {
 /** Mensajes de negocio de stuvpayments que una persona puede provocar. Los demás se muestran como llegan. */
 private fun spanish(message: String): String = when {
     message == "reference already exists" -> "Ya existe un cobro con esa referencia"
+    message == "the alert is already reviewed" -> "Esa alerta ya está revisada"
+    message.startsWith("note must have") -> "Escribe qué encontraste, entre 5 y 500 caracteres"
+    message == "email is not valid" -> "Escribe un correo válido"
+    message == "the claim is already answered" -> "Ese reclamo ya tiene respuesta"
+    message.startsWith("answer must have") -> "La respuesta debe tener entre 10 y 2000 caracteres"
+    message.startsWith("description must have") -> "Cuenta qué pasó en 10 a 2000 caracteres"
+    message.startsWith("request must have") -> "Escribe qué pide la persona, hasta 500 caracteres"
+    message.startsWith("claimant must have") -> "El nombre de quien reclama debe tener entre 3 y 100 caracteres"
+    message.startsWith("contact must have") -> "Escribe un correo o un teléfono de 7 a 250 caracteres"
+    message.startsWith("happenedOn must be") -> "La fecha del problema debe ser de los últimos cinco años, no futura"
+    message == "buyer is required by this organization" -> "Tu organización exige identificar al cliente en cada cobro: completa los datos de la factura"
     message == "obligation is not pending" -> "El cobro ya no está pendiente"
     message == "payment is already refunded" -> "Ese pago ya se devolvió"
     message == "a refund is already in progress" -> "La devolución ya se pidió. Espera la confirmación de Nuvei antes de repetirla"

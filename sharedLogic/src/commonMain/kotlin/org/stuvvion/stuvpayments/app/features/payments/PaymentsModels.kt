@@ -98,6 +98,30 @@ import kotlinx.serialization.Serializable
 )
 @Serializable class CreditNote(val number: String)
 
+/** [fromPayer]: lo presentó la persona desde la página de pago. [emailed]: solo al responder. */
+@Serializable class Claim(
+    val id: String, val number: String, val obligationId: String, val kind: String, val claimant: String, val contact: String, val description: String, val happenedOn: String, val request: String,
+    val fromPayer: Boolean, val createdAt: String, val dueOn: String, val overdue: Boolean, val answer: String? = null, val answeredAt: String? = null, val emailed: Boolean? = null,
+)
+@Serializable class NewClaim(val kind: String, val claimant: String, val contact: String, val description: String, val happenedOn: String, val request: String)
+/** [received], [answered], [onTimePercent] y [averageHours] son de los últimos 30 días. */
+@Serializable class ClaimSummary(val open: Long, val overdue: Long, val received: Long, val answered: Long, val onTimePercent: Int? = null, val averageHours: Double? = null)
+@Serializable class ClaimSettings(val responseDays: Int)
+@Serializable class ClaimAnswer(val text: String)
+
+@Serializable class ActivityAlert(val id: String, val kind: String, val who: String, val day: String, val count: Long, val createdAt: String, val reviewedAt: String? = null, val note: String? = null)
+@Serializable class AlertReview(val note: String)
+@Serializable class AlertEmail(val email: String)
+/** [available] false: el servidor no tiene correo configurado. */
+@Serializable class AlertSettings(val email: String, val available: Boolean)
+
+@Serializable class Outage(val from: String, val to: String)
+/** [outages]: primero la más reciente. */
+@Serializable class MonthlyAvailability(val month: String, val percent: Double, val downSeconds: Long, val outages: List<Outage>)
+
+/** [requireBuyer]: cada cobro nuevo debe identificar al cliente. */
+@Serializable class ChargeSettings(val requireBuyer: Boolean)
+
 @Serializable class ErasureRequest(val identifier: String)
 /** [retained] se conservan hasta [retainedUntil] como máximo, sin el correo. [pending] no se tocan. */
 @Serializable class ErasureSummary(val erased: Int, val retained: Int, val pending: Int, val retainedUntil: String? = null)

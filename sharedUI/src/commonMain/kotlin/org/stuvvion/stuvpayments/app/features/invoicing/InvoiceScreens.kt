@@ -125,7 +125,25 @@ fun InvoicesScreen(api: PaymentsApi, isOwner: Boolean, onOpen: (String) -> Unit)
                 pending.data.orEmpty().forEach { i -> GlassRow("${i.payerName} · ${formatCents(i.amountCents)}", listOfNotNull(i.reference, explain(i)).joinToString(" · "), trailing = { Text(invoiceLabel(i)) }, onClick = { onOpen(i.obligationId) }) }
             }
         }
-        if (isOwner) InvoicingSettingsSection(api)
+        if (isOwner) { InvoicingSettingsSection(api); IdentificationSection(api) }
+    }
+}
+
+@Composable
+private fun IdentificationSection(api: PaymentsApi) {
+    val scope = rememberCoroutineScope()
+    val settings = rememberLoader(Unit) { api.chargeSettings() }
+    var required by remember(settings.data) { mutableStateOf(settings.data?.requireBuyer == true) }
+    var busy by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<String?>(null) }
+    SectionTitle("Identificación del cliente")
+    StateBox(settings.loading, settings.error, onRetry = { settings.reload() }) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Switch(required, enabled = !busy, onCheckedChange = { on -> busy = true; scope.launch { error = api.saveChargeSettings(on).errorOrNull(); if (error == null) required = on; busy = false } })
+            Text("Pedir cédula, RUC o pasaporte en cada cobro nuevo")
+        }
+        error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+        Text("Así ninguna factura sale a consumidor final, y si devuelves un pago se puede emitir su nota de crédito.", style = MaterialTheme.typography.bodySmall)
     }
 }
 
