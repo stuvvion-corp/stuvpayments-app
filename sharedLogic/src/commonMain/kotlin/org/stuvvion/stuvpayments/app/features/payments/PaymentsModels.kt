@@ -62,13 +62,8 @@ import kotlinx.serialization.Serializable
 @Serializable class SignatureRequest(val signerName: String, val signerDocument: String, val statement: String, val image: String)
 @Serializable class Signature(val id: String, val signerName: String, val signerDocument: String, val statement: String, val image: String, val evidenceHash: String, val capturedAt: String)
 
-@Serializable class TokenPackage(val tokens: Long, val amountCents: Long)
-/** [tokens] es negativo en los consumos. */
-@Serializable class TokenEntry(val kind: String, val tokens: Long, val at: String, val operation: String? = null)
-/** [packages] vacío: todavía no se venden. */
-@Serializable class TokenStatus(val available: Long, val packages: List<TokenPackage>, val entries: List<TokenEntry>)
-@Serializable class PurchaseRequest(val tokens: Long)
-@Serializable class Purchase(val paymentUrl: String)
+/** [limit] 0: el plan no incluye IA. [renewsOn]: cuándo vuelve a contar desde cero. */
+@Serializable class TokenStatus(val limit: Long, val used: Long, val available: Long, val renewsOn: String)
 @Serializable class ReminderRequest(val tone: String)
 @Serializable class Question(val question: String)
 @Serializable class AiText(val text: String)

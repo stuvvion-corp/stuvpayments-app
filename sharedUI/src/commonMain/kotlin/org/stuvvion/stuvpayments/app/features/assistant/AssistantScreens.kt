@@ -17,7 +17,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.Text
@@ -30,7 +29,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboardManager
-import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -49,7 +47,6 @@ import org.stuvvion.stuvpayments.app.ui.Screen
 import org.stuvvion.stuvpayments.app.ui.SectionTitle
 import org.stuvvion.stuvpayments.app.ui.StateBox
 import org.stuvvion.stuvpayments.app.ui.StatusChip
-import org.stuvvion.stuvpayments.app.ui.dateTime
 import org.stuvvion.stuvpayments.app.ui.rememberLoader
 import org.stuvvion.stuvpayments.app.ui.statusLabel
 
@@ -57,7 +54,7 @@ private val EXAMPLES = listOf("¿Quién me debe más de 30 días?", "¿Qué venc
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun AssistantScreen(api: PaymentsApi, isOwner: Boolean, onOpen: (String) -> Unit) {
+fun AssistantScreen(api: PaymentsApi, onOpen: (String) -> Unit) {
     val scope = rememberCoroutineScope()
     val tokens = rememberLoader(Unit) { api.tokens() }
     var question by remember { mutableStateOf("") }
@@ -83,7 +80,7 @@ fun AssistantScreen(api: PaymentsApi, isOwner: Boolean, onOpen: (String) -> Unit
         }
         answer?.let { AnswerView(it, onOpen) }
         SectionTitle("Tokens de IA")
-        StateBox(tokens.loading && tokens.data == null, tokens.error, onRetry = { tokens.reload() }) { tokens.data?.let { TokensView(api, it, isOwner) { tokens.reload() } } }
+        StateBox(tokens.loading && tokens.data == null, tokens.error, onRetry = { tokens.reload() }) { tokens.data?.let { TokensView(it) { tokens.reload() } } }
     }
 }
 
@@ -119,46 +116,15 @@ internal fun describe(f: ChargeFilter): String {
 
 private fun thousands(n: Long): String = (if (n < 0) "-" else "") + (if (n < 0) -n else n).toString().reversed().chunked(3).joinToString(".").reversed()
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun TokensView(api: PaymentsApi, status: TokenStatus, isOwner: Boolean, onRefresh: () -> Unit) {
-    val scope = rememberCoroutineScope()
-    val browser = LocalUriHandler.current
-    var busy by remember { mutableStateOf(false) }
-    var message by remember { mutableStateOf<String?>(null) }
-    // Una clave por paquete mientras la pantalla está abierta: pulsar dos veces abre el mismo pago.
-    val keys = remember { mutableMapOf<Long, String>() }
-    Text("${thousands(status.available)} disponibles", style = MaterialTheme.typography.titleMedium)
-    Text("Cada consulta gasta tokens. Al agotarse, la IA se detiene hasta la próxima compra; el resto del sistema sigue igual.", style = MaterialTheme.typography.bodySmall)
-    when {
-        status.packages.isEmpty() -> Text("Los tokens todavía no están a la venta.")
-        !isOwner -> Text("Los compra un administrador de tu organización.")
-        else -> FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            status.packages.forEach { p ->
-                OutlinedButton(enabled = !busy, onClick = {
-                    busy = true
-                    scope.launch {
-                        when (val r = api.buyTokens(keys.getOrPut(p.tokens) { PaymentsApi.newKey() }, p.tokens)) {
-                            is ApiResult.Success -> { browser.openUri(r.value.paymentUrl); keys.remove(p.tokens); message = "Paga en la página que se abrió. Los tokens se activan solos al confirmarse el pago." }
-                            is ApiResult.Failure -> message = r.error.userMessage()
-                        }
-                        busy = false
-                    }
-                }) { Text("${thousands(p.tokens)} por ${formatCents(p.amountCents)}") }
-            }
-            TextButton(onClick = onRefresh) { Text("Actualizar saldo") }
-        }
+private fun TokensView(status: TokenStatus, onRefresh: () -> Unit) {
+    if (status.limit == 0L) Text("Tu plan no incluye IA. El propietario de la organización puede contratarla en Manager.")
+    else {
+        Text("${thousands(status.available)} disponibles", style = MaterialTheme.typography.titleMedium)
+        Text("Has usado ${thousands(status.used)} de ${thousands(status.limit)} este mes. Vuelve a empezar el ${status.renewsOn}.")
+        Text("Al llegar al límite de tu plan la IA se detiene; el resto del sistema sigue igual. El plan se cambia en Manager.", style = MaterialTheme.typography.bodySmall)
     }
-    message?.let { Text(it) }
-    if (status.entries.isNotEmpty()) GlassCard(Modifier.fillMaxWidth()) {
-        status.entries.take(10).forEach { e -> GlassRow(movement(e.kind, e.operation), dateTime(e.at), trailing = { Text(thousands(e.tokens)) }) }
-    }
-}
-
-private fun movement(kind: String, operation: String?) = when (kind) {
-    "PURCHASE" -> "Compra"
-    "REFUND" -> "Compra devuelta"
-    else -> when (operation) { "ASK" -> "Pregunta"; "DRAFT_REMINDER" -> "Recordatorio"; "EXPLAIN_INCIDENT" -> "Explicación de una diferencia"; else -> "Consulta" }
+    TextButton(onClick = onRefresh) { Text("Actualizar") }
 }
 
 /** Pide un texto a la IA al abrirse y permite copiarlo. */

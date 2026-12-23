@@ -125,9 +125,6 @@ class PaymentsApi(private val http: HttpClient, private val managementUrl: Strin
     }
 
     suspend fun tokens(): ApiResult<TokenStatus> = http.callApi { get("api/v1/ai/tokens") }
-    suspend fun buyTokens(key: String, tokens: Long): ApiResult<Purchase> = http.callApi {
-        post("api/v1/ai/tokens/purchases") { header("Idempotency-Key", key); contentType(ContentType.Application.Json); setBody(PurchaseRequest(tokens)) }
-    }
     suspend fun explainIncident(id: String): ApiResult<AiText> = http.callApi { post("api/v1/ai/incidents/$id/explanation") { aiTimeout() } }
     suspend fun draftReminder(obligationId: String, firm: Boolean): ApiResult<AiText> = http.callApi {
         post("api/v1/ai/obligations/$obligationId/reminder") { aiTimeout(); contentType(ContentType.Application.Json); setBody(ReminderRequest(if (firm) "FIRM" else "FRIENDLY")) }
