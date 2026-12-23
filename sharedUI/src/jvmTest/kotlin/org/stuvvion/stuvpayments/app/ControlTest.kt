@@ -5,6 +5,7 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -28,6 +29,8 @@ import org.stuvvion.stuvpayments.app.features.control.AvailabilitySection
 import org.stuvvion.stuvpayments.app.features.control.PersonalDataScreen
 import org.stuvvion.stuvpayments.app.features.control.auditLabel
 import org.stuvvion.stuvpayments.app.features.control.parseDates
+import org.stuvvion.stuvpayments.app.features.invoicing.InvoicesScreen
+import org.stuvvion.stuvpayments.app.features.payments.NewObligationScreen
 import org.stuvvion.stuvpayments.app.features.payments.ObligationDetailScreen
 import org.stuvvion.stuvpayments.app.navigation.AppNavigation
 
@@ -189,6 +192,23 @@ class ControlTest {
             setContent { MaterialTheme { AvailabilitySection(app.payments) } }
             waitUntil("mes", 10_000) { onAllNodesWithText("99.913 %").fetchSemanticsNodes().isNotEmpty() }
             onNodeWithText("1 interrupción, 32 min en total. Última: 2026-12-20 10:00").assertExists()
+        }
+    }
+
+    @Test fun theIdentificationIsAskedWhenTheOrganizationRequiresIt() = withServer(mapOf("/api/v1/charge-settings" to """{"requireBuyer":true}""")) { app ->
+        runComposeUiTest {
+            setContent { MaterialTheme { NewObligationScreen(app.payments, onCreated = {}) } }
+            waitUntil("campo", 10_000) { onAllNodesWithText("Número de identificación").fetchSemanticsNodes().isNotEmpty() }
+            onAllNodesWithText("Factura con datos del cliente").assertCountEquals(0)
+        }
+    }
+
+    @Test fun theOwnerCanRequireTheIdentification() = withServer(mapOf("/api/v1/charge-settings" to """{"requireBuyer":false}""")) { app ->
+        runComposeUiTest {
+            setContent { MaterialTheme { InvoicesScreen(app.payments, isOwner = true, onOpen = {}) } }
+            waitUntil("opción", 10_000) { onAllNodes(isToggleable()).fetchSemanticsNodes().isNotEmpty() }
+            onNode(isToggleable()).performClick()
+            waitUntil("envío", 10_000) { sent.any { it == """PUT /api/v1/charge-settings {"requireBuyer":true}""" } }
         }
     }
 

@@ -33,6 +33,9 @@ class PaymentsApi(private val http: HttpClient, private val managementUrl: Strin
         post("api/v1/obligations") { header("Idempotency-Key", key); contentType(ContentType.Application.Json); setBody(body) }
     }
 
+    suspend fun chargeSettings(): ApiResult<ChargeSettings> = http.callApi { get("api/v1/charge-settings") }
+    suspend fun saveChargeSettings(requireBuyer: Boolean): ApiResult<ChargeSettings> = http.callApi { put("api/v1/charge-settings") { contentType(ContentType.Application.Json); setBody(ChargeSettings(requireBuyer)) } }
+
     suspend fun cancel(id: String): ApiResult<Obligation> = http.callApi { post("api/v1/obligations/$id/cancel") }
 
     suspend fun recordPayment(id: String, body: DirectPayment): ApiResult<Payment> = http.callApi {

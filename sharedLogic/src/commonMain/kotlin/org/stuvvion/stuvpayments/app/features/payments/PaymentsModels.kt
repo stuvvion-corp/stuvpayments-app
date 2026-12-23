@@ -119,6 +119,9 @@ import kotlinx.serialization.Serializable
 /** [outages]: primero la más reciente. */
 @Serializable class MonthlyAvailability(val month: String, val percent: Double, val downSeconds: Long, val outages: List<Outage>)
 
+/** [requireBuyer]: cada cobro nuevo debe identificar al cliente. */
+@Serializable class ChargeSettings(val requireBuyer: Boolean)
+
 @Serializable class ErasureRequest(val identifier: String)
 /** [retained] se conservan hasta [retainedUntil] como máximo, sin el correo. [pending] no se tocan. */
 @Serializable class ErasureSummary(val erased: Int, val retained: Int, val pending: Int, val retainedUntil: String? = null)

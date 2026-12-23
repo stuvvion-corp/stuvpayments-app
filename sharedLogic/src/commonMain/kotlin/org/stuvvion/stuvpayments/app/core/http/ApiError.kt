@@ -109,6 +109,7 @@ private fun spanish(message: String): String = when {
     message.startsWith("claimant must have") -> "El nombre de quien reclama debe tener entre 3 y 100 caracteres"
     message.startsWith("contact must have") -> "Escribe un correo o un teléfono de 7 a 250 caracteres"
     message.startsWith("happenedOn must be") -> "La fecha del problema debe ser de los últimos cinco años, no futura"
+    message == "buyer is required by this organization" -> "Tu organización exige identificar al cliente en cada cobro: completa los datos de la factura"
     message == "obligation is not pending" -> "El cobro ya no está pendiente"
     message == "payment is already refunded" -> "Ese pago ya se devolvió"
     message == "a refund is already in progress" -> "La devolución ya se pidió. Espera la confirmación de Nuvei antes de repetirla"

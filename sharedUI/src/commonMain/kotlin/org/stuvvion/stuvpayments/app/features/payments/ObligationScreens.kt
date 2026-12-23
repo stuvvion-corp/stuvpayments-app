@@ -105,7 +105,10 @@ fun NewObligationScreen(api: PaymentsApi, onCreated: (String) -> Unit) {
     var amount by remember { mutableStateOf("") }
     var vat by remember { mutableStateOf("15") }
     var due by remember { mutableStateOf("") }
-    var billed by remember { mutableStateOf(false) }
+    // Si no se puede consultar, el servidor lo comprueba igual al crear el cobro.
+    val required = rememberLoader(Unit) { api.chargeSettings() }.data?.requireBuyer == true
+    var wantsBuyer by remember { mutableStateOf(false) }
+    val billed = required || wantsBuyer
     val buyer = remember { BuyerState(null) }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
@@ -125,7 +128,8 @@ fun NewObligationScreen(api: PaymentsApi, onCreated: (String) -> Unit) {
             Field("Referencia", reference, { reference = it }, hint = "Tu número de factura, contrato o cuota. No se puede repetir")
             Field("Total en dólares, con IVA incluido", amount, { amount = it }, error = if (cents == null) "Ejemplo: 115,00" else null)
             Field("IVA (%)", vat, { vat = it }, error = if (rate == null) "Entre 0 y 99" else null)
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) { Switch(billed, { billed = it }); Text("Factura con datos del cliente") }
+            if (required) Text("Tu organización pide identificar al cliente en cada cobro.", style = MaterialTheme.typography.bodySmall)
+            else Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) { Switch(wantsBuyer, { wantsBuyer = it }); Text("Factura con datos del cliente") }
             if (billed) BuyerFields(buyer) else if (cents != null && cents >= 5_000) Text("Desde $50.00 la factura electrónica debe identificar al cliente. También puedes completarlo después.", style = MaterialTheme.typography.bodySmall)
             Field("Fecha de vencimiento (opcional)", due, { due = it }, error = if (dueOk) null else "Usa el formato AAAA-MM-DD", hint = "AAAA-MM-DD")
             error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
