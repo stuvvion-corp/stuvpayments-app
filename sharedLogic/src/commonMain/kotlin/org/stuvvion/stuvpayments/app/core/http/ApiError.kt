@@ -29,8 +29,8 @@ sealed class ApiError {
     data class Unauthorized(override val message: String) : ApiError()
     /** La organización limita el horario de acceso de esta persona. */
     data object OutsideSchedule : ApiError() { override val message: String = "Estás fuera de tu horario de acceso" }
-    /** La organización agotó los tokens de IA que compró. */
-    data object InsufficientTokens : ApiError() { override val message: String = "No quedan tokens de IA suficientes. Un administrador puede comprar más en Asistente" }
+    /** Se alcanzó el límite de tokens de IA del plan. */
+    data object InsufficientTokens : ApiError() { override val message: String = "No quedan tokens de IA en tu plan este mes. El propietario puede cambiarlo en Manager" }
     data object AiUnavailable : ApiError() { override val message: String = "La IA no pudo responder. Inténtalo de nuevo" }
     data class Forbidden(override val message: String) : ApiError()
     data class NotFound(override val message: String) : ApiError()

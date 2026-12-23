@@ -24,7 +24,7 @@ import org.stuvvion.stuvpayments.app.features.payments.ChargeFilter
 class AssistantTest {
     @Test fun aQuestionShowsWhatWasSearchedTheTotalAndTheCharges() {
         val replies = mapOf(
-            "/api/v1/ai/tokens" to """{"available":12500,"packages":[{"tokens":1000000,"amountCents":500}],"entries":[{"kind":"USAGE","tokens":-1250,"at":"2026-12-23T15:00:00Z","operation":"ASK"}]}""",
+            "/api/v1/ai/tokens" to """{"limit":20000,"used":7500,"available":12500,"renewsOn":"2027-01-01"}""",
             "/api/v1/ai/questions" to """{"understood":true,"filter":{"status":"PENDING","minDaysOverdue":31,"order":"OLDEST_DUE"},"count":2,"totalCents":31500,"items":[{"id":"1","reference":"F-1","payerName":"Luz Paz","concept":"Pensión","amountCents":11500,"dueDate":"2026-11-01","status":"PENDING"}]}""",
         )
         val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0).apply {
@@ -35,9 +35,9 @@ class AssistantTest {
             runComposeUiTest {
                 val url = "http://127.0.0.1:${server.address.port}"
                 val api = AppContainer(EnvironmentConfig(AppEnvironment.DEV, url, url), InMemorySecureStorage()).payments
-                setContent { MaterialTheme { AssistantScreen(api, true) {} } }
+                setContent { MaterialTheme { AssistantScreen(api) {} } }
                 fun see(text: String) = waitUntil(text, 10_000) { onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isNotEmpty() }
-                see("12.500 disponibles"); see("1.000.000 por $5.00"); see("-1.250")
+                see("12.500 disponibles"); see("Has usado 7.500 de 20.000"); see("2027-01-01")
                 onNode(hasSetTextAction()).performTextInput("¿quién me debe más de un mes?")
                 onNodeWithText("Preguntar").performClick()
                 see("Busqué: estado pendiente, vencidos hace 31 días o más"); see("$315.00 en 2 cobros"); see("Luz Paz"); see("Se muestran los primeros 1")

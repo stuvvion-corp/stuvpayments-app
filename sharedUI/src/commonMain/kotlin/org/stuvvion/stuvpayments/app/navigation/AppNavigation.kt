@@ -66,7 +66,7 @@ fun AppNavigation(user: SessionUser, container: AppContainer, appearance: String
             Route.Home -> HomeScreen(api, user, canWrite, onNew = { route = Route.New }, onOpen = open)
             Route.New -> NewObligationScreen(api, onCreated = { route = Route.Obligations; obligation = it })
             Route.Obligations -> ObligationsScreen(api, canWrite, onNew = { route = Route.New }, onOpen = open)
-            Route.Assistant -> AssistantScreen(api, isOwner, open)
+            Route.Assistant -> AssistantScreen(api, open)
             Route.Incidents -> IncidentsScreen(api, isOwner, canWrite, open)
             Route.Claims -> ClaimsScreen(api, isOwner, canWrite, open)
             Route.Invoices -> InvoicesScreen(api, isOwner, open)

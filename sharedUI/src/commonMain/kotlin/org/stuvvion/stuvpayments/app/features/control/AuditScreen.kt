@@ -91,7 +91,6 @@ internal fun auditLabel(action: String): String {
         path == "webhook/deliveries/{id}/retry" -> "Reenviar aviso de pago"
         path == "api-keys" -> "Crear clave de conexión"
         path == "api-keys/{id}" -> "Revocar clave de conexión"
-        path == "ai/tokens/purchases" -> "Comprar tokens de IA"
         path.startsWith("ai/") -> "Usar la IA"
         path == "reports/daily" -> "Ver cierre diario"
         path.startsWith("reports/") -> "Descargar reporte"
