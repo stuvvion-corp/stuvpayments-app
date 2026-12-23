@@ -57,5 +57,5 @@ internal fun erasureLines(s: ErasureSummary): List<String> = buildList {
     fun count(n: Int) = if (n == 1) "1 cobro" else "$n cobros"
     if (s.erased > 0) add("${count(s.erased)} sin pagos: se eliminan nombre, correo, identificación, referencia, concepto y firma.")
     if (s.retained > 0) add("${count(s.retained)} con pagos: se elimina el correo. Lo demás se conserva por obligación tributaria hasta el ${s.retainedUntil}, como máximo, y luego se elimina solo.")
-    if (s.pending > 0) add("${count(s.pending)} por cobrar: no se tocan. Cóbralos o anúlalos primero.")
+    if (s.pending > 0) add("${count(s.pending)} por cobrar o con un reclamo sin responder: no se tocan. Resuélvelos primero.")
 }
