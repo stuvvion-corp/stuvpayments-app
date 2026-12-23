@@ -35,6 +35,28 @@ class PaymentsApi(private val http: HttpClient, private val managementUrl: Strin
 
     suspend fun cancel(id: String): ApiResult<Obligation> = http.callApi { post("api/v1/obligations/$id/cancel") }
 
+    suspend fun recordPayment(id: String, body: DirectPayment): ApiResult<Payment> = http.callApi {
+        post("api/v1/obligations/$id/payments") { contentType(ContentType.Application.Json); setBody(body) }
+    }
+    /** Espera más que el límite del servidor con Nuvei (20 s). */
+    suspend fun refund(paymentId: String): ApiResult<Payment> = http.callApi { post("api/v1/payments/$paymentId/refund") { timeout { requestTimeoutMillis = 40_000; socketTimeoutMillis = 40_000 } } }
+
+    suspend fun calendar(): ApiResult<CollectionCalendar> = http.callApi { get("api/v1/collection-calendar") }
+    suspend fun saveCalendar(body: CollectionCalendar): ApiResult<CollectionCalendar> = http.callApi { put("api/v1/collection-calendar") { contentType(ContentType.Application.Json); setBody(body) } }
+    suspend fun daily(from: String, to: String): ApiResult<List<DailyClose>> = http.callApi { get("api/v1/reports/daily") { parameter("from", from); parameter("to", to) } }
+    /** [name]: "payments.csv", "daily.csv" o "audit.csv". */
+    suspend fun report(name: String, from: String, to: String): ApiResult<ByteArray> = http.callApi {
+        get("api/v1/reports/$name") { parameter("from", from); parameter("to", to); timeout { requestTimeoutMillis = 120_000; socketTimeoutMillis = 60_000 } }
+    }
+    suspend fun audit(before: Long? = null, limit: Int = 50): ApiResult<List<AuditEvent>> = http.callApi { get("api/v1/audit") { parameter("before", before); parameter("limit", limit) } }
+
+    suspend fun apiKeys(): ApiResult<List<ApiKey>> = http.callApi { get("api/v1/api-keys") }
+    suspend fun createApiKey(name: String): ApiResult<ApiKey> = http.callApi { post("api/v1/api-keys") { contentType(ContentType.Application.Json); setBody(ApiKeyRequest(name)) } }
+    suspend fun revokeApiKey(id: String): ApiResult<Unit> = http.callApi { delete("api/v1/api-keys/$id") }
+
+    suspend fun readOnlyMembers(): ApiResult<List<String>> = http.callApi { get("api/v1/access/read-only") }
+    suspend fun setReadOnly(userId: String, readOnly: Boolean): ApiResult<Unit> = http.callApi { put("api/v1/access/read-only/$userId") { contentType(ContentType.Application.Json); setBody(ReadOnlyFlag(readOnly)) } }
+
     suspend fun nuveiAccount(): ApiResult<NuveiAccount> = http.callApi { get("api/v1/nuvei-account") }
     suspend fun saveNuveiAccount(body: NuveiAccountRequest): ApiResult<NuveiAccount> = http.callApi { put("api/v1/nuvei-account") { contentType(ContentType.Application.Json); setBody(body) } }
 

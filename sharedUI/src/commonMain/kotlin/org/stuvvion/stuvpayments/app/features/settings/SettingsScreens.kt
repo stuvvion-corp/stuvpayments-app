@@ -153,6 +153,7 @@ fun AccessScreen(api: PaymentsApi) {
     val scope = rememberCoroutineScope()
     val schedules = rememberLoader(Unit) { api.schedules() }
     val members = rememberLoader(Unit) { api.members() }
+    val readOnly = rememberLoader(Unit) { api.readOnlyMembers() }
     var member by remember { mutableStateOf<Member?>(null) }
     var message by remember { mutableStateOf<String?>(null) }
     val current = schedules.data?.firstOrNull { it.userId == member?.id }
@@ -165,7 +166,7 @@ fun AccessScreen(api: PaymentsApi) {
     val valid = hours.values.all { (a, b) -> TIME.matches(a) && TIME.matches(b) && a < b }
     fun run(action: suspend () -> ApiResult<*>, ok: String) = scope.launch { message = action().let { if (it is ApiResult.Failure) it.error.userMessage() else ok.also { schedules.reload() } } }
 
-    Screen("Horarios de acceso", "Fuera de su horario, los operadores no pueden usar el sistema. A los administradores no se les aplica.") {
+    Screen("Accesos", "Fuera de su horario, los operadores no pueden usar el sistema. A los administradores no se les aplica.") {
         StateBox(schedules.loading && schedules.data == null, schedules.error, onRetry = { schedules.reload() }) {
             Column(Modifier.widthIn(max = 560.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Picker("Todos los operadores", members.data.orEmpty().filter { it.role != "OWNER" }, member, { it.displayName.ifBlank { it.email } }, { member = it; message = null }, allowClear = "Todos los operadores")
@@ -174,6 +175,12 @@ fun AccessScreen(api: PaymentsApi) {
                     when { current != null -> "Horario activo"; member != null -> "Sin horario propio: se le aplica el general"; else -> "Sin horario: se puede entrar a cualquier hora" },
                     style = MaterialTheme.typography.bodyMedium,
                 )
+                member?.let { m ->
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Switch(m.id in readOnly.data.orEmpty(), { on -> scope.launch { message = api.setReadOnly(m.id, on).errorOrNull() ?: if (on) "Ahora solo puede consultar" else "Ya puede operar"; readOnly.reload() } }, enabled = readOnly.data != null)
+                        Text("Solo consulta: ve los cobros y la bitácora, no cambia nada")
+                    }
+                }
                 DAYS.forEachIndexed { i, label ->
                     val day = i + 1
                     val h = hours[day]

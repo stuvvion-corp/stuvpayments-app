@@ -12,6 +12,7 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -33,9 +34,11 @@ import org.stuvvion.stuvpayments.app.platform.Receipt
 import org.stuvvion.stuvpayments.app.platform.rememberPrinter
 import org.stuvvion.stuvpayments.app.ui.ConfirmDialog
 import org.stuvvion.stuvpayments.app.ui.Field
+import org.stuvvion.stuvpayments.app.ui.FormDialog
 import org.stuvvion.stuvpayments.app.ui.GlassCard
 import org.stuvvion.stuvpayments.app.ui.GlassRow
 import org.stuvvion.stuvpayments.app.ui.InfoRow
+import org.stuvvion.stuvpayments.app.ui.Row2
 import org.stuvvion.stuvpayments.app.ui.Screen
 import org.stuvvion.stuvpayments.app.ui.SectionTitle
 import org.stuvvion.stuvpayments.app.ui.StateBox
@@ -53,7 +56,7 @@ fun ObligationRow(o: Obligation, onOpen: () -> Unit) =
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun ObligationsScreen(api: PaymentsApi, onNew: () -> Unit, onOpen: (String) -> Unit) {
+fun ObligationsScreen(api: PaymentsApi, canWrite: Boolean, onNew: () -> Unit, onOpen: (String) -> Unit) {
     val scope = rememberCoroutineScope()
     var status by remember { mutableStateOf<String?>(null) }
     val first = rememberLoader(status) { api.obligations(status, limit = PAGE) }
@@ -63,7 +66,7 @@ fun ObligationsScreen(api: PaymentsApi, onNew: () -> Unit, onOpen: (String) -> U
     val all = first.data.orEmpty() + more
     Screen("Cobros", actions = {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(onClick = onNew) { Text("Nuevo cobro") }
+            if (canWrite) Button(onClick = onNew) { Text("Nuevo cobro") }
             for (s in listOf(null, "PENDING", "PAID", "CANCELLED", "REFUNDED")) FilterChip(status == s, { status = s }, { Text(s?.let(::statusLabel) ?: "Todos") })
         }
     }) {
@@ -132,7 +135,7 @@ fun NewObligationScreen(api: PaymentsApi, onCreated: (String) -> Unit) {
 @OptIn(ExperimentalLayoutApi::class)
 @Suppress("DEPRECATION") // LocalClipboard aún no tiene API común para texto
 @Composable
-fun ObligationDetailScreen(api: PaymentsApi, id: String, isOwner: Boolean) {
+fun ObligationDetailScreen(api: PaymentsApi, id: String, isOwner: Boolean, canWrite: Boolean) {
     val detail = rememberLoader(id) { api.obligation(id) }
     val signatures = rememberLoader(id) { api.signatures(id) }
     val reminders = rememberLoader(id) { api.reminders(id) }
@@ -143,6 +146,8 @@ fun ObligationDetailScreen(api: PaymentsApi, id: String, isOwner: Boolean) {
     var cancelling by remember { mutableStateOf(false) }
     var reminding by remember { mutableStateOf(false) }
     var signing by remember { mutableStateOf(false) }
+    var collecting by remember { mutableStateOf(false) }
+    var refunding by remember { mutableStateOf<Payment?>(null) }
     var message by remember { mutableStateOf<String?>(null) }
 
     StateBox(detail.loading, detail.error, onRetry = { detail.reload() }) {
@@ -154,9 +159,9 @@ fun ObligationDetailScreen(api: PaymentsApi, id: String, isOwner: Boolean) {
                 if (o.status == "PENDING") {
                     Button(onClick = { clipboard.setText(AnnotatedString(o.paymentUrl)); message = "Enlace copiado" }) { Text("Copiar enlace de pago") }
                     OutlinedButton(onClick = { browser.openUri(o.paymentUrl) }) { Text("Abrir página") }
-                    OutlinedButton(onClick = { reminding = true }) { Text("Recordatorio") }
+                    if (canWrite) { OutlinedButton(onClick = { collecting = true }) { Text("Registrar pago en caja") }; OutlinedButton(onClick = { reminding = true }) { Text("Recordatorio") } }
                 }
-                OutlinedButton(onClick = { signing = true }) { Text("Pedir firma") }
+                if (canWrite) OutlinedButton(onClick = { signing = true }) { Text("Pedir firma") }
                 OutlinedButton(onClick = { scope.launch { message = printer(receipt(d, signatures.data?.lastOrNull())) } }) { Text("Imprimir") }
                 OutlinedButton(onClick = { detail.reload(); signatures.reload(); reminders.reload() }) { Text("Actualizar") }
                 if (isOwner && o.status == "PENDING") OutlinedButton(onClick = { cancelling = true }) { Text("Anular", color = MaterialTheme.colorScheme.error) }
@@ -172,9 +177,10 @@ fun ObligationDetailScreen(api: PaymentsApi, id: String, isOwner: Boolean) {
             if (d.payments.isEmpty()) Text("Todavía no hay pagos. El estado cambia solo cuando Nuvei confirma.", style = MaterialTheme.typography.bodyMedium)
             else GlassCard(Modifier.fillMaxWidth()) {
                 d.payments.forEach { p ->
-                    val bank = p.settledAt?.let { " · Abonado ${formatCents(p.netCents ?: 0)}" } ?: " · Sin abonar"
-                    GlassRow("${formatCents(p.amountCents)} · ${p.providerTransaction}", dateTime(p.approvedAt) + (if (p.status == "APPROVED") bank else "") + if (p.excess) " · Pago de más: hay que devolverlo" else "",
-                        trailing = { StatusChip(p.status) })
+                    val card = p.channel == "CARD"
+                    val bank = when { !card -> p.authorizationCode?.let { " · Recibo $it" }.orEmpty(); p.refundRequestedAt != null -> " · Devolución pedida, esperando a Nuvei"; p.settledAt != null -> " · Abonado ${formatCents(p.netCents ?: 0)}"; else -> " · Sin abonar" }
+                    GlassRow("${formatCents(p.amountCents)} · ${if (card) p.providerTransaction else statusLabel(p.channel)}", dateTime(p.approvedAt) + (if (p.status == "APPROVED") bank else "") + if (p.excess) " · Pago de más: hay que devolverlo" else "",
+                        trailing = { Row2 { if (isOwner && p.status == "APPROVED") TextButton(onClick = { refunding = p }) { Text("Devolver") }; StatusChip(p.status) } })
                 }
             }
             if (!reminders.data.isNullOrEmpty()) {
@@ -188,8 +194,28 @@ fun ObligationDetailScreen(api: PaymentsApi, id: String, isOwner: Boolean) {
             Text("Es una firma manuscrita tomada en pantalla. No equivale a una firma electrónica con certificado.", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Normal)
         }
         if (cancelling) ConfirmDialog("Anular cobro", "El enlace dejará de servir. No se puede deshacer.", "Anular cobro", { cancelling = false; detail.reload() }) { api.cancel(id).errorOrNull() }
+        if (collecting) DirectPaymentDialog(api, o) { collecting = false; detail.reload() }
+        refunding?.let { p ->
+            val text = if (p.channel == "CARD") "Se devolverán ${formatCents(p.amountCents)} a la tarjeta con la que se pagó. No se puede deshacer." else "Se anotará que devolviste ${formatCents(p.amountCents)}. El dinero lo entregas tú: aquí no se transfiere nada."
+            ConfirmDialog("Devolver el pago", text, "Devolver", { refunding = null; detail.reload() }) {
+                val r = api.refund(p.id)
+                if (r is ApiResult.Success) message = if (r.value.status == "REVERSED") "Pago devuelto" else "Devolución pedida. Se confirmará cuando Nuvei avise"
+                r.errorOrNull()
+            }
+        }
         if (reminding) ReminderDialog(api, id, o.payerEmail) { sent -> reminding = false; if (sent) { message = "Recordatorio enviado"; reminders.reload() } }
         if (signing) SignatureDialog(api, id) { saved -> signing = false; if (saved) signatures.reload() }
+    }
+}
+
+@Composable
+private fun DirectPaymentDialog(api: PaymentsApi, o: Obligation, onClose: () -> Unit) {
+    var channel by remember { mutableStateOf("CASH") }
+    var receipt by remember { mutableStateOf("") }
+    FormDialog("Registrar pago en caja", "Ya cobré ${formatCents(o.amountCents)}", true, onClose, submit = { api.recordPayment(o.id, DirectPayment(channel, o.amountCents, receipt.trim().ifEmpty { null })).errorOrNull() }) {
+        Text("Para lo que cobras tú, sin Nuvei. El enlace de pago dejará de servir.")
+        Row2 { for (c in listOf("CASH", "TRANSFER", "OTHER")) FilterChip(channel == c, { channel = c }, { Text(statusLabel(c)) }) }
+        Field("Número de recibo o transferencia (opcional)", receipt, { receipt = it })
     }
 }
 
@@ -199,8 +225,9 @@ internal fun receipt(d: ObligationDetail, signature: Signature?): Receipt {
     return Receipt(
         title = if (o.status == "PAID") "Comprobante de pago" else "Detalle de cobro", total = formatCents(o.amountCents),
         rows = buildList {
-            add("Cliente" to o.payerName); add("Concepto" to o.concept); add("Referencia" to o.reference); add("Estado" to statusLabel(o.status))
-            if (paid != null) { add("Fecha de pago" to dateTime(paid.approvedAt)); add("Transacción" to paid.providerTransaction); paid.authorizationCode?.let { add("Autorización" to it) } }
+            add("Cliente" to o.payerName); add("Concepto" to o.concept); add("Referencia" to o.reference); add("Estado" to statusLabel(o.status)); add("IVA incluido" to "${o.vatPercent.toString().removeSuffix(".0")} %")
+            if (paid != null) { add("Fecha de pago" to dateTime(paid.approvedAt)); add("Medio de pago" to statusLabel(paid.channel)); add("Transacción" to paid.providerTransaction)
+                paid.authorizationCode?.let { add((if (paid.channel == "CARD") "Autorización" else "Recibo") to it) }; add("Recargo por el pago" to formatCents(0)) }
         },
         note = "Este documento no es una factura.", signature = signature?.let { Base64.Default.decode(it.image) }, signedBy = signature?.let { "${it.signerName} · ${it.signerDocument}" },
     )
