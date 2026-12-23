@@ -13,8 +13,12 @@ import java.net.InetSocketAddress
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.io.encoding.Base64
 import kotlin.test.Test
+import kotlin.test.assertEquals
+import org.stuvvion.stuvpayments.app.core.auth.AuthTokens
+import org.stuvvion.stuvpayments.app.core.auth.TokenStore
 import org.stuvvion.stuvpayments.app.core.config.AppEnvironment
 import org.stuvvion.stuvpayments.app.core.config.EnvironmentConfig
+import org.stuvvion.stuvpayments.app.core.lock.Biometrics
 import org.stuvvion.stuvpayments.app.core.storage.InMemorySecureStorage
 import org.stuvvion.stuvpayments.app.di.AppContainer
 
@@ -45,5 +49,25 @@ class LoginTest {
                 signIn(); see("ana@example.com"); see("Nuevo cobro")
             }
         } finally { server.stop(0) }
+    }
+
+    @Test fun aLockedSessionShowsNothingUntilTheFingerprintIsVerified() {
+        var answer = false
+        val reader = object : Biometrics {
+            override val name = "Touch ID"
+            override suspend fun available() = true
+            override suspend fun verify(reason: String) = answer
+        }
+        val payload = Base64.UrlSafe.encode("""{"sub":"u","email":"ana@example.com","org_id":"o","role":"OWNER"}""".encodeToByteArray())
+        val storage = InMemorySecureStorage().apply { put("biometric-lock-user", "u"); TokenStore(this).save(AuthTokens("h.$payload.s", "r", Long.MAX_VALUE)) }
+        runComposeUiTest {
+            setContent { App(AppContainer(EnvironmentConfig(AppEnvironment.DEV, "http://127.0.0.1:1", "http://127.0.0.1:1"), storage, biometrics = reader)) }
+            fun see(text: String) = waitUntil(text, 10_000) { onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isNotEmpty() }
+            see("No se pudo comprobar tu huella")
+            assertEquals(0, onAllNodesWithText("Nuevo cobro").fetchSemanticsNodes().size)
+            answer = true
+            onNode(hasText("Entrar con Touch ID") and hasClickAction()).performClick()
+            see("Nuevo cobro")
+        }
     }
 }

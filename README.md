@@ -28,6 +28,13 @@ El resultado queda en `desktopApp/build/compose/binaries/main/`. Para una versi�
 
 Para repartirlos hay que firmarlos: macOS bloquea las apps descargadas sin firma y notarización de Apple (cuenta de desarrollador), y Windows muestra una advertencia si falta un certificado de firma de código. [Documentación](https://kotlinlang.org/docs/multiplatform/compose-native-distribution.html).
 
+## Entrar con huella
+
+Se activa en Ajustes, es opcional y vale para ese equipo. La comprueba el sistema (Touch ID o Windows Hello, que también admite rostro o PIN); la app solo recibe sí o no. Bloquea al abrir y tras 10 minutos sin uso, y siempre se puede entrar con la contraseña.
+
+- **macOS:** un programa auxiliar en Swift (`desktopApp/src/main/swift`) que se compila al crear el `.dmg`. Necesita las herramientas de Xcode (`xcode-select --install`). Con `:desktopApp:run` también funciona en un Mac.
+- **Windows:** la API de Windows Hello a través de PowerShell.
+
 ## Impresión
 
 Se usa el diálogo de impresión del sistema: aparece cualquier impresora instalada en el equipo, y el comprobante se adapta al ancho del papel (térmico de 58 y 80 mm, u hoja). Una impresora sin controlador para ese sistema no aparece.

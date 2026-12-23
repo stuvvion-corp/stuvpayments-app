@@ -59,7 +59,7 @@ fun AppNavigation(user: SessionUser, container: AppContainer, appearance: String
             Route.Reminders -> ReminderRuleScreen(api)
             Route.Access -> AccessScreen(api)
             Route.Nuvei -> NuveiScreen(api)
-            Route.Settings -> SettingsScreen(user, appearance, onAppearance, onSignOut)
+            Route.Settings -> SettingsScreen(user, container.lock, appearance, onAppearance, onSignOut)
         }
     }
 }
