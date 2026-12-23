@@ -29,6 +29,9 @@ sealed class ApiError {
     data class Unauthorized(override val message: String) : ApiError()
     /** La organización limita el horario de acceso de esta persona. */
     data object OutsideSchedule : ApiError() { override val message: String = "Estás fuera de tu horario de acceso" }
+    /** La organización agotó los tokens de IA que compró. */
+    data object InsufficientTokens : ApiError() { override val message: String = "No quedan tokens de IA suficientes. Un administrador puede comprar más en Asistente" }
+    data object AiUnavailable : ApiError() { override val message: String = "La IA no pudo responder. Inténtalo de nuevo" }
     data class Forbidden(override val message: String) : ApiError()
     data class NotFound(override val message: String) : ApiError()
     /** 409: `expectedVersion` desactualizada u otro conflicto. */
@@ -61,6 +64,8 @@ suspend fun HttpResponse.toApiError(): ApiError {
     return when {
         code == 401 -> ApiError.Unauthorized(msg)
         problem?.code == "outside_schedule" -> ApiError.OutsideSchedule
+        problem?.code == "insufficient_tokens" -> ApiError.InsufficientTokens
+        problem?.code == "ai_unavailable" -> ApiError.AiUnavailable
         code == 403 -> ApiError.Forbidden(msg)
         code == 404 -> ApiError.NotFound(msg)
         code == 409 -> ApiError.Conflict(msg)
@@ -81,7 +86,7 @@ fun ApiError.userMessage(): String = when (this) {
     is ApiError.Network -> "Sin conexión con el servidor"
     ApiError.Timeout -> "El servidor tardó demasiado en responder"
     is ApiError.Unauthorized -> "Sesión no válida. Inicia sesión nuevamente"
-    ApiError.OutsideSchedule -> message
+    ApiError.OutsideSchedule, ApiError.InsufficientTokens, ApiError.AiUnavailable -> message
     is ApiError.Forbidden -> "No tienes permisos para esta operación"
     is ApiError.NotFound -> "Recurso no encontrado"
     is ApiError.Conflict -> if (message.startsWith("HTTP ")) "El registro cambió. Recarga e inténtalo de nuevo" else message
@@ -94,6 +99,15 @@ fun ApiError.userMessage(): String = when (this) {
 /** Mensajes de negocio de stuvpayments que una persona puede provocar. Los demás se muestran como llegan. */
 private fun spanish(message: String): String = when {
     message == "reference already exists" -> "Ya existe un cobro con esa referencia"
+    message == "AI tokens are not on sale" -> "Los tokens de IA todavía no están a la venta"
+    message == "email is not configured" -> "El envío de correos todavía no está configurado en el servidor"
+    message == "too many reminders today" -> "Ya se enviaron tres recordatorios de este cobro en las últimas 24 horas"
+    message == "body must include {enlace}" -> "El mensaje debe incluir {enlace}: ahí va la dirección de pago"
+    message == "replyTo is not valid" -> "El correo para respuestas no es válido"
+    message.startsWith("unknown field ") -> "No existe el campo ${message.removePrefix("unknown field ")}"
+    message.startsWith("days must have") -> "Escribe de 1 a 10 días, entre -30 y 90"
+    message.startsWith("subject must have") -> "El asunto debe tener entre 3 y 150 caracteres"
+    message.startsWith("body must have") || message.startsWith("text must have") -> "El mensaje debe tener entre 20 y 3000 caracteres"
     message == "payerEmail is not valid" -> "El correo no es válido"
     message == "obligation is already paid" -> "El cobro ya está pagado"
     message == "this file was already imported" -> "Ese archivo ya se importó"

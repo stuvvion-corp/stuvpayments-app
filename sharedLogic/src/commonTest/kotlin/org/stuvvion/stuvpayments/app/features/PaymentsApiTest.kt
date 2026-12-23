@@ -39,4 +39,9 @@ class PaymentsApiTest {
         val api = PaymentsApi(mockClient { respond("""{"code":"outside_schedule","message":"x"}""", HttpStatusCode.Forbidden, json) }, "https://m")
         assertEquals(ApiError.OutsideSchedule, assertIs<ApiResult.Failure>(api.summary()).error)
     }
+
+    @Test fun runningOutOfTokensIsExplained() = runTest {
+        val api = PaymentsApi(mockClient { respond("""{"code":"insufficient_tokens","message":"x"}""", HttpStatusCode.PaymentRequired, json) }, "https://m")
+        assertEquals(ApiError.InsufficientTokens, assertIs<ApiResult.Failure>(api.ask("¿quién me debe?")).error)
+    }
 }

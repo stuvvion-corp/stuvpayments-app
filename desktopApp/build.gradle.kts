@@ -23,12 +23,25 @@ fun envUrl(name: String, dev: String): String = (findProperty("stuvvion.$appEnv.
 val authUrl = envUrl("authBaseUrl", "http://localhost:8080")
 val apiUrl = envUrl("apiBaseUrl", "http://localhost:8084")
 
+// Touch ID: programa auxiliar en Swift. Solo se compila en un Mac y necesita las herramientas de línea de comandos de Xcode.
+val touchIdHelper by tasks.registering(Exec::class) {
+    val source = layout.projectDirectory.file("src/main/swift/stuvvion-touchid.swift")
+    val output = layout.buildDirectory.file("appResources/macos/stuvvion-touchid")
+    val onMac = System.getProperty("os.name").startsWith("Mac")
+    onlyIf { onMac }
+    inputs.file(source)
+    outputs.file(output)
+    commandLine("swiftc", "-O", source.asFile.path, "-o", output.get().asFile.path)
+}
+tasks.matching { it.name == "prepareAppResources" }.configureEach { dependsOn(touchIdHelper) }
+
 compose.desktop {
     application {
         mainClass = "org.stuvvion.stuvpayments.app.desktop.MainKt"
         jvmArgs("-Dstuvvion.environment=$appEnv", "-Dstuvvion.authBaseUrl=$authUrl", "-Dstuvvion.apiBaseUrl=$apiUrl")
         nativeDistributions {
             targetFormats(TargetFormat.Msi, TargetFormat.Dmg, TargetFormat.Deb)
+            appResourcesRootDir.set(layout.buildDirectory.dir("appResources"))
             packageName = "STUVVION Payments"
             packageVersion = (findProperty("stuvvion.versionName") as String?) ?: "1.0.0"
             description = "STUVVION Payments"

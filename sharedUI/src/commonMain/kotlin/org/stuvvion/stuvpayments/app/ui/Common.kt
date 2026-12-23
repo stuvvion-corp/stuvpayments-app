@@ -165,6 +165,7 @@ fun dateTime(iso: String?): String {
 
 fun statusLabel(s: String): String = when (s) {
     "PENDING" -> "Pendiente"; "PAID" -> "Pagado"; "CANCELLED" -> "Anulado"; "REFUNDED" -> "Devuelto"; "APPROVED" -> "Aprobado"; "REVERSED" -> "Devuelto"
+    "SENDING" -> "Enviando"; "SENT" -> "Enviado"; "FAILED" -> "No enviado"
     "AMOUNT_MISMATCH" -> "Importe distinto"; "EXCESS_PAYMENT" -> "Pago de más"; "PARTIAL_REFUND" -> "Devolución parcial"; "DISPUTE" -> "Disputa"
     "SETTLEMENT_MISMATCH" -> "Abono distinto"; "SETTLEMENT_OF_REVERSED" -> "Abono de un pago devuelto"
     "MATCHED" -> "Cuadra"; "UNKNOWN_PAYMENT" -> "Pago desconocido"; "ALREADY_SETTLED" -> "Ya conciliado"; "PAYMENT_REVERSED" -> "Pago devuelto"

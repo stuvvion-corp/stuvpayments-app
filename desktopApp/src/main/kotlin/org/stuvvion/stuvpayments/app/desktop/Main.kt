@@ -19,6 +19,7 @@ fun main() {
     val container = AppContainer(
         EnvironmentConfig(AppEnvironment.parse(setting("environment")), setting("authBaseUrl"), setting("apiBaseUrl")),
         desktopSecureStorage("org.stuvvion.payments"),
+        biometrics = desktopBiometrics(),
     )
     val icon = BitmapPainter(ImageIO.read(object {}.javaClass.getResource("/icon.png")).toComposeImageBitmap())
     application {

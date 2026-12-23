@@ -17,6 +17,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
@@ -31,6 +32,7 @@ import org.stuvvion.stuvpayments.app.core.auth.SessionUser
 import org.stuvvion.stuvpayments.app.core.http.ApiError
 import org.stuvvion.stuvpayments.app.core.http.ApiResult
 import org.stuvvion.stuvpayments.app.core.http.userMessage
+import org.stuvvion.stuvpayments.app.core.lock.AppLock
 import org.stuvvion.stuvpayments.app.features.payments.AccessSchedule
 import org.stuvvion.stuvpayments.app.features.payments.AccessWindow
 import org.stuvvion.stuvpayments.app.features.payments.Member
@@ -47,7 +49,7 @@ import org.stuvvion.stuvpayments.app.ui.errorOrNull
 import org.stuvvion.stuvpayments.app.ui.rememberLoader
 
 @Composable
-fun SettingsScreen(user: SessionUser, appearance: String, onAppearance: (String) -> Unit, onSignOut: () -> Unit) {
+fun SettingsScreen(user: SessionUser, lock: AppLock, appearance: String, onAppearance: (String) -> Unit, onSignOut: () -> Unit) {
     Screen("Ajustes") {
         SectionTitle("Tu cuenta")
         GlassCard(Modifier.fillMaxWidth()) {
@@ -56,11 +58,46 @@ fun SettingsScreen(user: SessionUser, appearance: String, onAppearance: (String)
                 InfoRow("Rol", if (user.organizationRole == "OWNER") "Administrador" else "Operador")
             }
         }
+        BiometricSetting(lock, user.userId)
         SectionTitle("Apariencia")
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             listOf("system" to "Sistema", "light" to "Claro", "dark" to "Oscuro").forEach { (v, label) -> FilterChip(appearance == v, { onAppearance(v) }, { Text(label) }) }
         }
         OutlinedButton(onClick = onSignOut) { Text("Cerrar sesión", color = MaterialTheme.colorScheme.error) }
+    }
+}
+
+/** Es voluntario: se explica qué ocurre con la huella antes de activarlo, y la contraseña sigue sirviendo. */
+@Composable
+private fun BiometricSetting(lock: AppLock, userId: String) {
+    val scope = rememberCoroutineScope()
+    val enabledFor by lock.enabledFor.collectAsState()
+    var available by remember { mutableStateOf<Boolean?>(null) }
+    var busy by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(Unit) { available = lock.biometrics.available() }
+    val enabled = enabledFor == userId
+    SectionTitle("Entrar con huella")
+    when {
+        available == null -> Text("Comprobando el lector…")
+        available == false && !enabled -> Text("Este equipo no tiene un lector configurado. Actívalo primero en los ajustes del sistema.", style = MaterialTheme.typography.bodyMedium)
+        else -> {
+            Text(
+                "Es opcional. Tu huella la comprueba ${lock.biometrics.name} en este equipo: STUVVION no la recibe ni la guarda. Siempre podrás entrar con tu contraseña. " +
+                    "La app se bloquea al abrirla y tras 10 minutos sin uso.",
+                style = MaterialTheme.typography.bodyMedium,
+            )
+            error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (enabled) {
+                    OutlinedButton(onClick = lock::lock) { Text("Bloquear ahora") }
+                    OutlinedButton(onClick = lock::disable) { Text("Desactivar") }
+                } else Button(enabled = !busy, onClick = {
+                    busy = true; error = null
+                    scope.launch { if (!lock.enable(userId)) error = "No se pudo comprobar tu huella"; busy = false }
+                }) { Text(if (busy) "Esperando…" else "Acepto y activar") }
+            }
+        }
     }
 }
 

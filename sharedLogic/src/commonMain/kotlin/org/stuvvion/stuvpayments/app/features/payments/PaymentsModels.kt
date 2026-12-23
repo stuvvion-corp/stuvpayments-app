@@ -42,3 +42,27 @@ import kotlinx.serialization.Serializable
 /** [image]: PNG en base64. */
 @Serializable class SignatureRequest(val signerName: String, val signerDocument: String, val statement: String, val image: String)
 @Serializable class Signature(val id: String, val signerName: String, val signerDocument: String, val statement: String, val image: String, val evidenceHash: String, val capturedAt: String)
+
+@Serializable class TokenPackage(val tokens: Long, val amountCents: Long)
+/** [tokens] es negativo en los consumos. */
+@Serializable class TokenEntry(val kind: String, val tokens: Long, val at: String, val operation: String? = null)
+/** [packages] vacío: todavía no se venden. */
+@Serializable class TokenStatus(val available: Long, val packages: List<TokenPackage>, val entries: List<TokenEntry>)
+@Serializable class PurchaseRequest(val tokens: Long)
+@Serializable class Purchase(val paymentUrl: String)
+@Serializable class ReminderRequest(val tone: String)
+@Serializable class Question(val question: String)
+@Serializable class AiText(val text: String)
+@Serializable class FoundCharge(val id: String, val reference: String, val payerName: String, val concept: String, val amountCents: Long, val dueDate: String? = null, val status: String)
+/** Cómo entendió la IA la pregunta. */
+@Serializable data class ChargeFilter(
+    val status: String? = null, val minDaysOverdue: Int? = null, val dueFrom: String? = null, val dueTo: String? = null, val createdFrom: String? = null, val createdTo: String? = null,
+    val paidFrom: String? = null, val paidTo: String? = null, val payer: String? = null, val minCents: Long? = null, val maxCents: Long? = null,
+)
+/** [count] y [totalCents] son de todos los cobros que cumplen, aunque [items] traiga solo los primeros. */
+@Serializable class Answer(val understood: Boolean, val filter: ChargeFilter? = null, val count: Long, val totalCents: Long, val items: List<FoundCharge>)
+
+/** [days] respecto al vencimiento: -3 es tres días antes. [available] false: el servidor no tiene correo configurado. */
+@Serializable class ReminderRule(val enabled: Boolean, val days: List<Int>, val replyTo: String, val subject: String, val body: String, val available: Boolean = true)
+@Serializable class Reminder(val id: String, val automatic: Boolean, val recipient: String, val status: String, val createdAt: String)
+@Serializable class ReminderText(val text: String)
