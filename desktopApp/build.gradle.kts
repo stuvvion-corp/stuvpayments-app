@@ -46,8 +46,9 @@ compose.desktop {
             packageVersion = (findProperty("stuvvion.versionName") as String?) ?: "1.0.0"
             description = "STUVVION Payments"
             vendor = "STUVVION"
-            // jdk.crypto.ec: TLS con curvas elípticas. jdk.unsupported y java.management: Compose y la biblioteca del llavero.
-            modules("java.logging", "java.management", "java.naming", "java.sql", "jdk.crypto.ec", "jdk.unsupported")
+            // jdk.crypto.ec: TLS con curvas elípticas. Los demás que no usa la app directamente: Compose y la biblioteca del llavero
+            // (se revisa con :desktopApp:suggestRuntimeModules).
+            modules("java.instrument", "java.logging", "java.management", "java.naming", "java.sql", "jdk.crypto.ec", "jdk.security.auth", "jdk.unsupported")
             windows {
                 iconFile.set(file("icons/icon.ico"))
                 menuGroup = "STUVVION"
