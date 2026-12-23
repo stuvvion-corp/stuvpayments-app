@@ -61,3 +61,8 @@ import kotlinx.serialization.Serializable
 )
 /** [count] y [totalCents] son de todos los cobros que cumplen, aunque [items] traiga solo los primeros. */
 @Serializable class Answer(val understood: Boolean, val filter: ChargeFilter? = null, val count: Long, val totalCents: Long, val items: List<FoundCharge>)
+
+/** [days] respecto al vencimiento: -3 es tres días antes. [available] false: el servidor no tiene correo configurado. */
+@Serializable class ReminderRule(val enabled: Boolean, val days: List<Int>, val replyTo: String, val subject: String, val body: String, val available: Boolean = true)
+@Serializable class Reminder(val id: String, val automatic: Boolean, val recipient: String, val status: String, val createdAt: String)
+@Serializable class ReminderText(val text: String)

@@ -50,3 +50,10 @@ class AssistantTest {
         assertEquals("Busqué: vencen del 2026-12-01 al 2026-12-07, pagados el 2026-12-23, hasta $10.00", describe(ChargeFilter(dueFrom = "2026-12-01", dueTo = "2026-12-07", paidFrom = "2026-12-23", paidTo = "2026-12-23", maxCents = 1000)))
     }
 }
+
+class ReminderDaysTest {
+    @Test fun daysAreParsedAndMistakesRejected() {
+        assertEquals(listOf(-3, 0, 7), org.stuvvion.stuvpayments.app.features.settings.parseDays("-3, 0 ,+7"))
+        for (bad in listOf("", "tres", "1;2", "1.5")) assertEquals(null, org.stuvvion.stuvpayments.app.features.settings.parseDays(bad), bad)
+    }
+}

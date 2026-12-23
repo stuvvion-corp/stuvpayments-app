@@ -135,6 +135,7 @@ fun NewObligationScreen(api: PaymentsApi, onCreated: (String) -> Unit) {
 fun ObligationDetailScreen(api: PaymentsApi, id: String, isOwner: Boolean) {
     val detail = rememberLoader(id) { api.obligation(id) }
     val signatures = rememberLoader(id) { api.signatures(id) }
+    val reminders = rememberLoader(id) { api.reminders(id) }
     val clipboard = LocalClipboardManager.current
     val browser = LocalUriHandler.current
     val printer = rememberPrinter()
@@ -153,11 +154,11 @@ fun ObligationDetailScreen(api: PaymentsApi, id: String, isOwner: Boolean) {
                 if (o.status == "PENDING") {
                     Button(onClick = { clipboard.setText(AnnotatedString(o.paymentUrl)); message = "Enlace copiado" }) { Text("Copiar enlace de pago") }
                     OutlinedButton(onClick = { browser.openUri(o.paymentUrl) }) { Text("Abrir página") }
-                    OutlinedButton(onClick = { reminding = true }) { Text("Redactar recordatorio") }
+                    OutlinedButton(onClick = { reminding = true }) { Text("Recordatorio") }
                 }
                 OutlinedButton(onClick = { signing = true }) { Text("Pedir firma") }
                 OutlinedButton(onClick = { scope.launch { message = printer(receipt(d, signatures.data?.lastOrNull())) } }) { Text("Imprimir") }
-                OutlinedButton(onClick = { detail.reload(); signatures.reload() }) { Text("Actualizar") }
+                OutlinedButton(onClick = { detail.reload(); signatures.reload(); reminders.reload() }) { Text("Actualizar") }
                 if (isOwner && o.status == "PENDING") OutlinedButton(onClick = { cancelling = true }) { Text("Anular", color = MaterialTheme.colorScheme.error) }
             }
             message?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
@@ -176,6 +177,10 @@ fun ObligationDetailScreen(api: PaymentsApi, id: String, isOwner: Boolean) {
                         trailing = { StatusChip(p.status) })
                 }
             }
+            if (!reminders.data.isNullOrEmpty()) {
+                SectionTitle("Recordatorios")
+                GlassCard(Modifier.fillMaxWidth()) { reminders.data.orEmpty().forEach { GlassRow(it.recipient, "${dateTime(it.createdAt)} · ${if (it.automatic) "Automático" else "Enviado por una persona"}", trailing = { StatusChip(it.status) }) } }
+            }
             SectionTitle("Firmas del cliente")
             StateBox(signatures.loading, signatures.error, signatures.data?.isEmpty() == true, "Sin firmas", onRetry = { signatures.reload() }) {
                 GlassCard(Modifier.fillMaxWidth()) { signatures.data.orEmpty().forEach { GlassRow("${it.signerName} · ${it.signerDocument}", "${dateTime(it.capturedAt)} · ${it.statement}") } }
@@ -183,7 +188,7 @@ fun ObligationDetailScreen(api: PaymentsApi, id: String, isOwner: Boolean) {
             Text("Es una firma manuscrita tomada en pantalla. No equivale a una firma electrónica con certificado.", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Normal)
         }
         if (cancelling) ConfirmDialog("Anular cobro", "El enlace dejará de servir. No se puede deshacer.", "Anular cobro", { cancelling = false; detail.reload() }) { api.cancel(id).errorOrNull() }
-        if (reminding) ReminderDialog(api, id) { reminding = false }
+        if (reminding) ReminderDialog(api, id, o.payerEmail) { sent -> reminding = false; if (sent) { message = "Recordatorio enviado"; reminders.reload() } }
         if (signing) SignatureDialog(api, id) { saved -> signing = false; if (saved) signatures.reload() }
     }
 }

@@ -64,6 +64,13 @@ class PaymentsApi(private val http: HttpClient, private val managementUrl: Strin
     /** Más que el límite del servidor (40 s): si la app cortara antes, los tokens se gastarían sin mostrar la respuesta. */
     private fun HttpRequestBuilder.aiTimeout() = timeout { requestTimeoutMillis = 50_000; socketTimeoutMillis = 50_000 }
 
+    suspend fun reminderRule(): ApiResult<ReminderRule> = http.callApi { get("api/v1/reminder-rule") }
+    suspend fun saveReminderRule(body: ReminderRule): ApiResult<ReminderRule> = http.callApi { put("api/v1/reminder-rule") { contentType(ContentType.Application.Json); setBody(body) } }
+    suspend fun reminders(obligationId: String): ApiResult<List<Reminder>> = http.callApi { get("api/v1/obligations/$obligationId/reminders") }
+    suspend fun sendReminder(obligationId: String, text: String): ApiResult<Reminder> = http.callApi {
+        post("api/v1/obligations/$obligationId/reminders") { contentType(ContentType.Application.Json); setBody(ReminderText(text)) }
+    }
+
     suspend fun myAccess(): ApiResult<MyAccess> = http.callApi { get("api/v1/access/me") }
     suspend fun schedules(): ApiResult<List<AccessSchedule>> = http.callApi { get("api/v1/access/schedules") }
     suspend fun saveSchedule(body: AccessSchedule): ApiResult<AccessSchedule> = http.callApi { put("api/v1/access/schedules") { contentType(ContentType.Application.Json); setBody(body) } }

@@ -23,7 +23,6 @@ import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -179,9 +178,9 @@ fun AiTextDialog(title: String, note: String, onClose: () -> Unit, load: suspend
     )
 }
 
-/** La persona revisa y edita el texto; nada se envía solo. */
+/** La persona revisa y edita el texto; solo sale al pulsar Enviar. */
 @Composable
-fun ReminderDialog(api: PaymentsApi, obligationId: String, onClose: () -> Unit) {
+fun ReminderDialog(api: PaymentsApi, obligationId: String, recipient: String, onClose: (sent: Boolean) -> Unit) {
     val scope = rememberCoroutineScope()
     val clipboard = LocalClipboardManager.current
     var firm by remember { mutableStateOf(false) }
@@ -196,21 +195,33 @@ fun ReminderDialog(api: PaymentsApi, obligationId: String, onClose: () -> Unit) 
             busy = false
         }
     }
-    LaunchedEffect(Unit) { draft() }
+    fun send() {
+        if (busy) return
+        busy = true; error = null
+        scope.launch {
+            when (val r = api.sendReminder(obligationId, text)) { is ApiResult.Success -> onClose(true); is ApiResult.Failure -> error = r.error.userMessage() }
+            busy = false
+        }
+    }
     AlertDialog(
-        onDismissRequest = onClose, title = { Text("Recordatorio de pago") },
+        onDismissRequest = { onClose(false) }, title = { Text("Recordatorio de pago") },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     FilterChip(!firm, { firm = false }, { Text("Amable") }); FilterChip(firm, { firm = true }, { Text("Firme") })
-                    TextButton(enabled = !busy, onClick = ::draft) { Text("Escribir otro") }
+                    TextButton(enabled = !busy, onClick = ::draft) { Text("Escribir con IA") }
                 }
-                if (busy) CircularProgressIndicator() else OutlinedTextField(text, { text = it }, Modifier.fillMaxWidth(), minLines = 5)
+                if (busy) CircularProgressIndicator() else OutlinedTextField(text, { text = it }, Modifier.fillMaxWidth(), label = { Text("Mensaje") }, minLines = 5)
                 error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-                Text("Revísalo antes de enviarlo. La IA no recibe el nombre, el correo ni el enlace de quien paga.", style = MaterialTheme.typography.bodySmall)
+                Text("Se enviará a $recipient, con el enlace de pago. Revísalo antes: la IA no recibe el nombre, el correo ni el enlace de quien paga.", style = MaterialTheme.typography.bodySmall)
             }
         },
-        confirmButton = { Button(enabled = !busy && text.isNotBlank(), onClick = { clipboard.setText(AnnotatedString(text)); onClose() }) { Text("Copiar") } },
-        dismissButton = { TextButton(onClick = onClose) { Text("Cerrar") } },
+        confirmButton = { Button(enabled = !busy && text.trim().length >= 20, onClick = ::send) { Text("Enviar por correo") } },
+        dismissButton = {
+            Row {
+                TextButton(enabled = text.isNotBlank(), onClick = { clipboard.setText(AnnotatedString(text)); onClose(false) }) { Text("Copiar") }
+                TextButton(onClick = { onClose(false) }) { Text("Cerrar") }
+            }
+        },
     )
 }
