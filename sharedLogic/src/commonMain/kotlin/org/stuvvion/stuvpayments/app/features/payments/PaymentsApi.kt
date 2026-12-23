@@ -44,7 +44,7 @@ class PaymentsApi(private val http: HttpClient, private val managementUrl: Strin
     suspend fun calendar(): ApiResult<CollectionCalendar> = http.callApi { get("api/v1/collection-calendar") }
     suspend fun saveCalendar(body: CollectionCalendar): ApiResult<CollectionCalendar> = http.callApi { put("api/v1/collection-calendar") { contentType(ContentType.Application.Json); setBody(body) } }
     suspend fun daily(from: String, to: String): ApiResult<List<DailyClose>> = http.callApi { get("api/v1/reports/daily") { parameter("from", from); parameter("to", to) } }
-    /** [name]: "payments.csv", "daily.csv" o "audit.csv". */
+    /** [name]: "payments.csv", "daily.csv", "claims.csv" o "audit.csv". */
     suspend fun report(name: String, from: String, to: String): ApiResult<ByteArray> = http.callApi {
         get("api/v1/reports/$name") { parameter("from", from); parameter("to", to); timeout { requestTimeoutMillis = 120_000; socketTimeoutMillis = 60_000 } }
     }
@@ -71,6 +71,16 @@ class PaymentsApi(private val http: HttpClient, private val managementUrl: Strin
     private suspend fun pdf(path: String): ApiResult<ByteArray> = http.callApi { get(path) { timeout { requestTimeoutMillis = 40_000; socketTimeoutMillis = 40_000 } } }
     suspend fun setBuyer(obligationId: String, body: Buyer): ApiResult<Unit> = http.callApi { put("api/v1/obligations/$obligationId/buyer") { contentType(ContentType.Application.Json); setBody(body) } }
     suspend fun recordCreditNote(obligationId: String, number: String): ApiResult<Unit> = http.callApi { post("api/v1/obligations/$obligationId/invoice/credit-note") { contentType(ContentType.Application.Json); setBody(CreditNote(number)) } }
+
+    /** Sin responder, primero el que vence antes; o respondidos, primero el más reciente. */
+    suspend fun claims(answered: Boolean, limit: Int): ApiResult<List<Claim>> = http.callApi { get("api/v1/claims") { parameter("answered", answered); parameter("limit", limit) } }
+    suspend fun claimSummary(): ApiResult<ClaimSummary> = http.callApi { get("api/v1/claims/summary") }
+    suspend fun claimsOf(obligationId: String): ApiResult<List<Claim>> = http.callApi { get("api/v1/obligations/$obligationId/claims") }
+    suspend fun registerClaim(obligationId: String, body: NewClaim): ApiResult<Claim> = http.callApi { post("api/v1/obligations/$obligationId/claims") { contentType(ContentType.Application.Json); setBody(body) } }
+    /** Espera más que el envío del correo. */
+    suspend fun answerClaim(id: String, text: String): ApiResult<Claim> = http.callApi { post("api/v1/claims/$id/answer") { timeout { requestTimeoutMillis = 40_000; socketTimeoutMillis = 40_000 }; contentType(ContentType.Application.Json); setBody(ClaimAnswer(text)) } }
+    suspend fun claimSettings(): ApiResult<ClaimSettings> = http.callApi { get("api/v1/claim-settings") }
+    suspend fun saveClaimSettings(days: Int): ApiResult<ClaimSettings> = http.callApi { put("api/v1/claim-settings") { contentType(ContentType.Application.Json); setBody(ClaimSettings(days)) } }
 
     /** Lo que se eliminaría, sin hacerlo. [identifier]: correo o número de identificación. */
     suspend fun previewErasure(identifier: String): ApiResult<ErasureSummary> = http.callApi { post("api/v1/personal-data/preview") { contentType(ContentType.Application.Json); setBody(ErasureRequest(identifier)) } }

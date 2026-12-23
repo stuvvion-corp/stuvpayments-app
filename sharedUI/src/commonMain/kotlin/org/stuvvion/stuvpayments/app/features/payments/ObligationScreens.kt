@@ -33,6 +33,7 @@ import kotlinx.coroutines.launch
 import org.stuvvion.stuvpayments.app.core.http.ApiResult
 import org.stuvvion.stuvpayments.app.core.http.userMessage
 import org.stuvvion.stuvpayments.app.features.assistant.ReminderDialog
+import org.stuvvion.stuvpayments.app.features.claims.ClaimSection
 import org.stuvvion.stuvpayments.app.features.invoicing.BuyerFields
 import org.stuvvion.stuvpayments.app.features.invoicing.BuyerState
 import org.stuvvion.stuvpayments.app.features.invoicing.InvoiceSection
@@ -199,6 +200,7 @@ fun ObligationDetailScreen(api: PaymentsApi, id: String, isOwner: Boolean, canWr
                 SectionTitle("Recordatorios")
                 GlassCard(Modifier.fillMaxWidth()) { reminders.data.orEmpty().forEach { GlassRow(it.recipient.ifEmpty { "Correo eliminado" }, "${dateTime(it.createdAt)} · ${if (it.automatic) "Automático" else "Enviado por una persona"}", trailing = { StatusChip(it.status) }) } }
             }
+            ClaimSection(api, id, o.payerName, o.payerEmail, canWrite)
             SectionTitle("Firmas del cliente")
             StateBox(signatures.loading, signatures.error, signatures.data?.isEmpty() == true, "Sin firmas", onRetry = { signatures.reload() }) {
                 GlassCard(Modifier.fillMaxWidth()) { signatures.data.orEmpty().forEach { GlassRow("${it.signerName} · ${it.signerDocument}", "${dateTime(it.capturedAt)} · ${it.statement}") } }

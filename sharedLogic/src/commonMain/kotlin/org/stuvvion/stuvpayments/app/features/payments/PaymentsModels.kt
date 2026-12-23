@@ -98,6 +98,17 @@ import kotlinx.serialization.Serializable
 )
 @Serializable class CreditNote(val number: String)
 
+/** [fromPayer]: lo presentó la persona desde la página de pago. [emailed]: solo al responder. */
+@Serializable class Claim(
+    val id: String, val number: String, val obligationId: String, val kind: String, val claimant: String, val contact: String, val description: String, val happenedOn: String, val request: String,
+    val fromPayer: Boolean, val createdAt: String, val dueOn: String, val overdue: Boolean, val answer: String? = null, val answeredAt: String? = null, val emailed: Boolean? = null,
+)
+@Serializable class NewClaim(val kind: String, val claimant: String, val contact: String, val description: String, val happenedOn: String, val request: String)
+/** [received], [answered], [onTimePercent] y [averageHours] son de los últimos 30 días. */
+@Serializable class ClaimSummary(val open: Long, val overdue: Long, val received: Long, val answered: Long, val onTimePercent: Int? = null, val averageHours: Double? = null)
+@Serializable class ClaimSettings(val responseDays: Int)
+@Serializable class ClaimAnswer(val text: String)
+
 @Serializable class ErasureRequest(val identifier: String)
 /** [retained] se conservan hasta [retainedUntil] como máximo, sin el correo. [pending] no se tocan. */
 @Serializable class ErasureSummary(val erased: Int, val retained: Int, val pending: Int, val retainedUntil: String? = null)
