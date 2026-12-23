@@ -1,5 +1,6 @@
 package org.stuvvion.stuvpayments.app.features.payments
 
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
@@ -15,6 +16,7 @@ import androidx.compose.ui.Modifier
 import kotlinx.coroutines.launch
 import org.stuvvion.stuvpayments.app.core.http.ApiResult
 import org.stuvvion.stuvpayments.app.core.http.userMessage
+import org.stuvvion.stuvpayments.app.features.assistant.AiTextDialog
 import org.stuvvion.stuvpayments.app.platform.rememberFilePicker
 import org.stuvvion.stuvpayments.app.ui.Field
 import org.stuvvion.stuvpayments.app.ui.FormDialog
@@ -65,17 +67,19 @@ fun SettlementScreen(api: PaymentsApi) {
 @Composable
 fun IncidentsScreen(api: PaymentsApi, isOwner: Boolean, onOpen: (String) -> Unit) {
     val list = rememberLoader(Unit) { api.incidents() }
+    var explaining by remember { mutableStateOf<Incident?>(null) }
     var resolving by remember { mutableStateOf<Incident?>(null) }
     Screen("Diferencias", "Lo que necesita que alguien lo revise") {
         StateBox(list.loading, list.error, list.data?.isEmpty() == true, "Todo cuadra", onRetry = { list.reload() }) {
             GlassCard(Modifier.fillMaxWidth()) {
                 list.data.orEmpty().forEach { i ->
                     GlassRow(statusLabel(i.kind), "${explain(i.kind)} · ${i.providerTransaction} · ${dateTime(i.createdAt)}",
-                        trailing = { if (isOwner) TextButton(onClick = { resolving = i }) { Text("Resolver") } }, onClick = i.obligationId?.let { id -> { onOpen(id) } })
+                        trailing = { Row { TextButton(onClick = { explaining = i }) { Text("Explicar con IA") }; if (isOwner) TextButton(onClick = { resolving = i }) { Text("Resolver") } } }, onClick = i.obligationId?.let { id -> { onOpen(id) } })
                 }
             }
         }
     }
+    explaining?.let { i -> AiTextDialog("Qué pasó y qué hacer", "Es una sugerencia de la IA: compruébala antes de actuar.", { explaining = null }) { api.explainIncident(i.id) } }
     resolving?.let { i ->
         var text by remember(i.id) { mutableStateOf("") }
         FormDialog("Resolver diferencia", "Marcar como resuelta", text.trim().length >= 5, { resolving = null; list.reload() }, submit = { api.resolve(i.id, text).errorOrNull() }) {

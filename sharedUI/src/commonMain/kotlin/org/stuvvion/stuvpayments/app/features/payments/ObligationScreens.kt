@@ -28,6 +28,7 @@ import kotlin.io.encoding.Base64
 import kotlinx.coroutines.launch
 import org.stuvvion.stuvpayments.app.core.http.ApiResult
 import org.stuvvion.stuvpayments.app.core.http.userMessage
+import org.stuvvion.stuvpayments.app.features.assistant.ReminderDialog
 import org.stuvvion.stuvpayments.app.platform.Receipt
 import org.stuvvion.stuvpayments.app.platform.rememberPrinter
 import org.stuvvion.stuvpayments.app.ui.ConfirmDialog
@@ -139,6 +140,7 @@ fun ObligationDetailScreen(api: PaymentsApi, id: String, isOwner: Boolean) {
     val printer = rememberPrinter()
     val scope = rememberCoroutineScope()
     var cancelling by remember { mutableStateOf(false) }
+    var reminding by remember { mutableStateOf(false) }
     var signing by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf<String?>(null) }
 
@@ -151,6 +153,7 @@ fun ObligationDetailScreen(api: PaymentsApi, id: String, isOwner: Boolean) {
                 if (o.status == "PENDING") {
                     Button(onClick = { clipboard.setText(AnnotatedString(o.paymentUrl)); message = "Enlace copiado" }) { Text("Copiar enlace de pago") }
                     OutlinedButton(onClick = { browser.openUri(o.paymentUrl) }) { Text("Abrir página") }
+                    OutlinedButton(onClick = { reminding = true }) { Text("Redactar recordatorio") }
                 }
                 OutlinedButton(onClick = { signing = true }) { Text("Pedir firma") }
                 OutlinedButton(onClick = { scope.launch { message = printer(receipt(d, signatures.data?.lastOrNull())) } }) { Text("Imprimir") }
@@ -180,6 +183,7 @@ fun ObligationDetailScreen(api: PaymentsApi, id: String, isOwner: Boolean) {
             Text("Es una firma manuscrita tomada en pantalla. No equivale a una firma electrónica con certificado.", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Normal)
         }
         if (cancelling) ConfirmDialog("Anular cobro", "El enlace dejará de servir. No se puede deshacer.", "Anular cobro", { cancelling = false; detail.reload() }) { api.cancel(id).errorOrNull() }
+        if (reminding) ReminderDialog(api, id) { reminding = false }
         if (signing) SignatureDialog(api, id) { saved -> signing = false; if (saved) signatures.reload() }
     }
 }
