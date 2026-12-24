@@ -14,6 +14,7 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.runComposeUiTest
 import com.sun.net.httpserver.HttpServer
 import org.stuvvion.stuvpayments.app.features.points.PointsScreen
+import org.stuvvion.stuvpayments.app.features.remittance.RemittanceScreen
 import java.net.InetSocketAddress
 import java.util.concurrent.CopyOnWriteArrayList
 import kotlin.test.Test
@@ -165,6 +166,16 @@ class ControlTest {
             fun see(text: String) = waitUntil(text, 10_000) { onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isNotEmpty() }
             see("Valor libre"); onNodeWithText("Ver QR").performClick()
             see("Copiar enlace"); onNodeWithContentDescription("Código QR").assertExists()
+        }
+    }
+
+    @Test fun aSimulatedTransferSaysSoAndCanBeRefreshed() = withServer(mapOf("/api/v1/remittances/t1/refresh" to "",
+        "/api/v1/remittances" to """[{"id":"t1","status":"SENT","beneficiary":{"id":"b1","name":"Luz Paz","country":"ES","method":"CASH_PICKUP","document":"4065"},"quote":{"id":"q1","direction":"SEND","amountCents":10000,"feeCents":0,"currency":"USD","rate":1.0,"receiveAmount":100.0,"expiresAt":"2026-12-24T15:00:00Z"},"createdAt":"2026-12-24T15:00:00Z","events":[{"status":"SENT","at":"2026-12-24T15:00:00Z"}]}]""")) { app ->
+        runComposeUiTest {
+            setContent { MaterialTheme { RemittanceScreen(app.payments, simulated = true) } }
+            fun see(text: String) = waitUntil(text, 10_000) { onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isNotEmpty() }
+            see("SIMULACIÓN"); see("Luz Paz"); onNodeWithText("Actualizar").performClick()
+            waitUntil("envío", 10_000) { sent.any { it.startsWith("POST /api/v1/remittances/t1/refresh") } }
         }
     }
 
