@@ -17,6 +17,8 @@ App de escritorio de STUVVION PAYMENTS en Kotlin Multiplatform con Compose. Usa 
 
 ## Crear los instaladores
 
+El job `apps` de GitHub Actions los crea en cada PR y en `main` (o a mano: Actions › apps › Run workflow). Quedan como archivos de la ejecución. A mano, en cada sistema:
+
 Cada uno se crea en su sistema; no se puede generar el de Windows desde un Mac. Se necesita un JDK 21 completo. Sin `-Pstuvvion.env=prod` la app apunta a `localhost`.
 
 ```
