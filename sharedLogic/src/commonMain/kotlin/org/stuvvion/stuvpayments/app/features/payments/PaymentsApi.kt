@@ -41,6 +41,15 @@ class PaymentsApi(private val http: HttpClient, private val managementUrl: Strin
     suspend fun createPoint(body: PointRequest): ApiResult<CollectionPoint> = http.callApi { post("api/v1/collection-points") { contentType(ContentType.Application.Json); setBody(body) } }
     suspend fun updatePoint(id: String, body: PointRequest): ApiResult<CollectionPoint> = http.callApi { put("api/v1/collection-points/$id") { contentType(ContentType.Application.Json); setBody(body) } }
 
+    suspend fun remittanceStatus(): ApiResult<RemittanceStatus> = http.callApi { get("api/v1/remittances/status") }
+    suspend fun beneficiaries(): ApiResult<List<Beneficiary>> = http.callApi { get("api/v1/remittances/beneficiaries") }
+    suspend fun addBeneficiary(body: BeneficiaryRequest): ApiResult<Beneficiary> = http.callApi { post("api/v1/remittances/beneficiaries") { contentType(ContentType.Application.Json); setBody(body) } }
+    suspend fun quote(body: QuoteRequest): ApiResult<RemittanceQuote> = http.callApi { post("api/v1/remittances/quotes") { contentType(ContentType.Application.Json); setBody(body) } }
+    suspend fun sendRemittance(quoteId: String): ApiResult<Transfer> = http.callApi { post("api/v1/remittances") { contentType(ContentType.Application.Json); setBody(SendRemittance(quoteId)) } }
+    suspend fun transfers(): ApiResult<List<Transfer>> = http.callApi { get("api/v1/remittances") }
+    suspend fun refreshTransfer(id: String): ApiResult<Transfer> = http.callApi { post("api/v1/remittances/$id/refresh") }
+    suspend fun cancelTransfer(id: String): ApiResult<Transfer> = http.callApi { post("api/v1/remittances/$id/cancel") }
+
     suspend fun chargeSettings(): ApiResult<ChargeSettings> = http.callApi { get("api/v1/charge-settings") }
     suspend fun saveChargeSettings(requireBuyer: Boolean): ApiResult<ChargeSettings> = http.callApi { put("api/v1/charge-settings") { contentType(ContentType.Application.Json); setBody(ChargeSettings(requireBuyer)) } }
 

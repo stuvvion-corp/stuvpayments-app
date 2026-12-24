@@ -13,6 +13,17 @@ import kotlinx.serialization.Serializable
 )
 @Serializable class PayerCorrection(val payerName: String, val payerEmail: String)
 
+@Serializable class RemittanceStatus(val enabled: Boolean, val provider: String? = null, val simulated: Boolean = false)
+/** [method]: CASH_PICKUP o BANK_ACCOUNT. [document] y [account] llegan ocultos. */
+@Serializable data class Beneficiary(val id: String, val name: String, val country: String, val method: String, val document: String, val account: String? = null)
+@Serializable class BeneficiaryRequest(val name: String, val country: String, val method: String, val document: String, val account: String?)
+/** [direction]: SEND o RECEIVE. */
+@Serializable class QuoteRequest(val beneficiaryId: String, val direction: String, val amountCents: Long, val currency: String)
+@Serializable class RemittanceQuote(val id: String, val direction: String, val amountCents: Long, val feeCents: Long, val currency: String, val rate: Double, val receiveAmount: Double, val expiresAt: String)
+@Serializable class SendRemittance(val quoteId: String)
+@Serializable class TransferEvent(val status: String, val at: String)
+@Serializable class Transfer(val id: String, val status: String, val beneficiary: Beneficiary, val quote: RemittanceQuote, val createdAt: String, val events: List<TransferEvent>)
+
 @Serializable class Summary(
     val pendingCount: Long, val pendingCents: Long, val overdueCount: Long, val overdueCents: Long, val unsettledCount: Long, val unsettledCents: Long, val openIncidents: Long,
 )

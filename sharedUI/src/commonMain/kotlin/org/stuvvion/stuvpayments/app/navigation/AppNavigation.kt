@@ -23,6 +23,7 @@ import org.stuvvion.stuvpayments.app.features.payments.ObligationDetailScreen
 import org.stuvvion.stuvpayments.app.features.payments.ObligationsScreen
 import org.stuvvion.stuvpayments.app.features.payments.SettlementScreen
 import org.stuvvion.stuvpayments.app.features.points.PointsScreen
+import org.stuvvion.stuvpayments.app.features.remittance.RemittanceScreen
 import org.stuvvion.stuvpayments.app.features.settings.AccessScreen
 import org.stuvvion.stuvpayments.app.features.settings.NuveiScreen
 import org.stuvvion.stuvpayments.app.features.settings.OutsideScheduleScreen
@@ -32,7 +33,7 @@ import org.stuvvion.stuvpayments.app.ui.AppIcons
 import org.stuvvion.stuvpayments.app.ui.rememberLoader
 
 enum class Route(val title: String, val icon: ImageVector, val ownerOnly: Boolean = false) {
-    Home("Inicio", AppIcons.Home), New("Nuevo cobro", AppIcons.New), Obligations("Cobros", AppIcons.List), Points("Cobro con QR", AppIcons.Qr), Assistant("Asistente", AppIcons.Assistant), Incidents("Diferencias", AppIcons.Alert), Claims("Reclamos", AppIcons.Claim),
+    Home("Inicio", AppIcons.Home), New("Nuevo cobro", AppIcons.New), Obligations("Cobros", AppIcons.List), Points("Cobro con QR", AppIcons.Qr), Remittance("Remesas", AppIcons.Upload, true), Assistant("Asistente", AppIcons.Assistant), Incidents("Diferencias", AppIcons.Alert), Claims("Reclamos", AppIcons.Claim),
     Invoices("Facturas", AppIcons.Invoice), Reports("Cierre y reportes", AppIcons.Chart),
     Settlement("Conciliación", AppIcons.Upload, true), Reminders("Recordatorios", AppIcons.Mail, true), Access("Accesos", AppIcons.Clock, true), Audit("Bitácora", AppIcons.Shield, true), Alerts("Alertas", AppIcons.Bell, true),
     Nuvei("Nuvei", AppIcons.Card, true), Keys("Conexiones", AppIcons.Link, true), Personal("Datos personales", AppIcons.Person, true), Settings("Ajustes", AppIcons.Settings),
@@ -50,6 +51,8 @@ fun AppNavigation(user: SessionUser, container: AppContainer, appearance: String
     val access = rememberLoader(user.userId) { if (isOwner) null else api.myAccess() }
     if (access.data?.allowedNow == false) return OutsideScheduleScreen(access.data?.schedule, access::reload, onSignOut)
     val readOnly = access.data?.readOnly == true
+    // Solo aparece si el servidor tiene un operador de remesas conectado.
+    val remittance = rememberLoader(user.userId) { if (isOwner) api.remittanceStatus() else null }.data
     val canWrite = !readOnly
     var route by remember { mutableStateOf<Route?>(Route.Home) } // null = pantalla "Más"
     var obligation by remember { mutableStateOf<String?>(null) }
@@ -57,7 +60,7 @@ fun AppNavigation(user: SessionUser, container: AppContainer, appearance: String
     val id = obligation
 
     AdaptiveShell(
-        items = Route.entries.filter { if (readOnly) it in READ_ONLY else !it.ownerOnly || isOwner }.map { NavItem(it.name, it.title, it.icon) },
+        items = Route.entries.filter { (it != Route.Remittance || remittance?.enabled == true) && if (readOnly) it in READ_ONLY else !it.ownerOnly || isOwner }.map { NavItem(it.name, it.title, it.icon) },
         primary = PRIMARY, current = route?.name, onSelect = { obligation = null; route = it?.let(Route::valueOf) },
         onBack = if (id != null) ({ obligation = null }) else null, username = user.username, onSignOut = onSignOut,
     ) {
@@ -68,6 +71,7 @@ fun AppNavigation(user: SessionUser, container: AppContainer, appearance: String
             Route.New -> NewObligationScreen(api, onCreated = { route = Route.Obligations; obligation = it })
             Route.Obligations -> ObligationsScreen(api, canWrite, onNew = { route = Route.New }, onOpen = open)
             Route.Points -> PointsScreen(api, isOwner)
+            Route.Remittance -> RemittanceScreen(api, remittance?.simulated == true)
             Route.Assistant -> AssistantScreen(api, open)
             Route.Incidents -> IncidentsScreen(api, isOwner, canWrite, open)
             Route.Claims -> ClaimsScreen(api, isOwner, canWrite, open)
