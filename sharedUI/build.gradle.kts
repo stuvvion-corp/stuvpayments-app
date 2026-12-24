@@ -15,6 +15,10 @@ kotlin {
             implementation(libs.compose.ui)
             implementation(libs.compose.components.resources)
         }
+        jvmMain.dependencies {
+            // Solo para dibujar el código QR (Apache 2.0).
+            implementation(libs.zxing.core)
+        }
         jvmTest.dependencies {
             implementation(libs.kotlin.testJunit)
             implementation(libs.compose.uiTest)

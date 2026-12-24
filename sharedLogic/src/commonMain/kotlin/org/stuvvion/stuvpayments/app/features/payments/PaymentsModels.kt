@@ -2,6 +2,17 @@ package org.stuvvion.stuvpayments.app.features.payments
 
 import kotlinx.serialization.Serializable
 
+/** QR fijo de un local o caja. [url] es lo que va dentro del QR. [amountCents] null: quien paga escribe el valor. */
+@Serializable data class CollectionPoint(
+    val id: String, val code: String, val name: String, val branch: String, val register: String, val concept: String, val amountCents: Long? = null, val vatPercent: Double,
+    val active: Boolean, val url: String,
+)
+/** [code] solo cuenta al crear. */
+@Serializable data class PointRequest(
+    val code: String, val name: String, val branch: String, val register: String, val concept: String, val amountCents: Long?, val vatPercent: Double, val active: Boolean,
+)
+@Serializable class PayerCorrection(val payerName: String, val payerEmail: String)
+
 @Serializable class Summary(
     val pendingCount: Long, val pendingCents: Long, val overdueCount: Long, val overdueCents: Long, val unsettledCount: Long, val unsettledCents: Long, val openIncidents: Long,
 )

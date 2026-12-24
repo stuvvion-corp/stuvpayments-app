@@ -2,12 +2,14 @@
 composeMultiplatform = "1.12.2"
 kotlin = "2.4.21"
 java-keyring = "1.0.4"
+zxing = "3.5.4"
 material3 = "1.12.0-alpha03"
 ktor = "3.3.1"
 kotlinx-coroutines = "1.10.2"
 kotlinx-serialization = "1.9.0"
 
 [libraries]
+zxing-core = { module = "com.google.zxing:core", version.ref = "zxing" }
 kotlin-test = { module = "org.jetbrains.kotlin:kotlin-test", version.ref = "kotlin" }
 kotlin-testJunit = { module = "org.jetbrains.kotlin:kotlin-test-junit", version.ref = "kotlin" }
 compose-runtime = { module = "org.jetbrains.compose.runtime:runtime", version.ref = "composeMultiplatform" }

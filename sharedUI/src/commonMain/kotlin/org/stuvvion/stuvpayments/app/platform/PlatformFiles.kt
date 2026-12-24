@@ -14,7 +14,7 @@ expect fun rememberFilePicker(extensions: List<String>, onPicked: (PickedFile) -
 expect fun rememberFileSaver(): suspend (name: String, bytes: ByteArray) -> String?
 
 /** Comprobante para imprimir. [signature]: PNG. */
-class Receipt(val title: String, val total: String, val rows: List<Pair<String, String>>, val note: String?, val signature: ByteArray? = null, val signedBy: String? = null)
+class Receipt(val title: String, val total: String, val rows: List<Pair<String, String>>, val note: String?, val signature: ByteArray? = null, val signedBy: String? = null, val qr: ByteArray? = null)
 
 /**
  * Imprime con el cuadro de diálogo del sistema, así que sirve cualquier impresora que el sistema operativo tenga instalada: de oficina, térmica de recibos o PDF.
@@ -25,3 +25,6 @@ expect fun rememberPrinter(): suspend (Receipt) -> String?
 
 /** Trazos de la firma, en coordenadas del recuadro, a PNG negro sobre blanco. */
 expect fun signaturePng(strokes: List<List<Pair<Float, Float>>>, width: Int, height: Int): ByteArray
+
+/** Código QR de [text] como PNG cuadrado, negro sobre blanco. */
+expect fun qrPng(text: String): ByteArray

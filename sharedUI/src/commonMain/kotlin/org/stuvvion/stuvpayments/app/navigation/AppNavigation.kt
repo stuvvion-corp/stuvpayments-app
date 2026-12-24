@@ -22,6 +22,7 @@ import org.stuvvion.stuvpayments.app.features.payments.NewObligationScreen
 import org.stuvvion.stuvpayments.app.features.payments.ObligationDetailScreen
 import org.stuvvion.stuvpayments.app.features.payments.ObligationsScreen
 import org.stuvvion.stuvpayments.app.features.payments.SettlementScreen
+import org.stuvvion.stuvpayments.app.features.points.PointsScreen
 import org.stuvvion.stuvpayments.app.features.settings.AccessScreen
 import org.stuvvion.stuvpayments.app.features.settings.NuveiScreen
 import org.stuvvion.stuvpayments.app.features.settings.OutsideScheduleScreen
@@ -31,14 +32,14 @@ import org.stuvvion.stuvpayments.app.ui.AppIcons
 import org.stuvvion.stuvpayments.app.ui.rememberLoader
 
 enum class Route(val title: String, val icon: ImageVector, val ownerOnly: Boolean = false) {
-    Home("Inicio", AppIcons.Home), New("Nuevo cobro", AppIcons.New), Obligations("Cobros", AppIcons.List), Assistant("Asistente", AppIcons.Assistant), Incidents("Diferencias", AppIcons.Alert), Claims("Reclamos", AppIcons.Claim),
+    Home("Inicio", AppIcons.Home), New("Nuevo cobro", AppIcons.New), Obligations("Cobros", AppIcons.List), Points("Cobro con QR", AppIcons.Qr), Assistant("Asistente", AppIcons.Assistant), Incidents("Diferencias", AppIcons.Alert), Claims("Reclamos", AppIcons.Claim),
     Invoices("Facturas", AppIcons.Invoice), Reports("Cierre y reportes", AppIcons.Chart),
     Settlement("Conciliación", AppIcons.Upload, true), Reminders("Recordatorios", AppIcons.Mail, true), Access("Accesos", AppIcons.Clock, true), Audit("Bitácora", AppIcons.Shield, true), Alerts("Alertas", AppIcons.Bell, true),
     Nuvei("Nuvei", AppIcons.Card, true), Keys("Conexiones", AppIcons.Link, true), Personal("Datos personales", AppIcons.Person, true), Settings("Ajustes", AppIcons.Settings),
 }
 
 /** Lo que ve quien solo consulta. */
-private val READ_ONLY = setOf(Route.Home, Route.Obligations, Route.Incidents, Route.Claims, Route.Invoices, Route.Reports, Route.Audit, Route.Alerts, Route.Settings)
+private val READ_ONLY = setOf(Route.Home, Route.Obligations, Route.Points, Route.Incidents, Route.Claims, Route.Invoices, Route.Reports, Route.Audit, Route.Alerts, Route.Settings)
 private val PRIMARY = setOf(Route.Home.name, Route.New.name, Route.Obligations.name)
 
 /** Los operadores cobran, piden firmas e imprimen; la administración se muestra solo a OWNER, y el backend la vuelve a autorizar. */
@@ -66,6 +67,7 @@ fun AppNavigation(user: SessionUser, container: AppContainer, appearance: String
             Route.Home -> HomeScreen(api, user, canWrite, onNew = { route = Route.New }, onOpen = open)
             Route.New -> NewObligationScreen(api, onCreated = { route = Route.Obligations; obligation = it })
             Route.Obligations -> ObligationsScreen(api, canWrite, onNew = { route = Route.New }, onOpen = open)
+            Route.Points -> PointsScreen(api, isOwner)
             Route.Assistant -> AssistantScreen(api, open)
             Route.Incidents -> IncidentsScreen(api, isOwner, canWrite, open)
             Route.Claims -> ClaimsScreen(api, isOwner, canWrite, open)
