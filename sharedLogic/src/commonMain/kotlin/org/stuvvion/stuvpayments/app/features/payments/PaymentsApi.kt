@@ -50,6 +50,31 @@ class PaymentsApi(private val http: HttpClient, private val managementUrl: Strin
     suspend fun refreshTransfer(id: String): ApiResult<Transfer> = http.callApi { post("api/v1/remittances/$id/refresh") }
     suspend fun cancelTransfer(id: String): ApiResult<Transfer> = http.callApi { post("api/v1/remittances/$id/cancel") }
 
+    suspend fun importCharges(csv: ByteArray): ApiResult<ImportResult> = http.callApi {
+        post("api/v1/obligations/import") { timeout { requestTimeoutMillis = 120_000; socketTimeoutMillis = 120_000 }; setBody(ByteArrayContent(csv, ContentType.parse("text/csv; charset=utf-8"))) }
+    }
+
+    suspend fun batches(): ApiResult<List<Batch>> = http.callApi { get("api/v1/disbursements") }
+    suspend fun batch(id: String): ApiResult<BatchDetail> = http.callApi { get("api/v1/disbursements/$id") }
+    suspend fun createBatch(name: String, csv: ByteArray): ApiResult<Batch> = http.callApi {
+        post("api/v1/disbursements") { parameter("name", name); setBody(ByteArrayContent(csv, ContentType.parse("text/csv; charset=utf-8"))) }
+    }
+    suspend fun approveBatch(id: String): ApiResult<Batch> = http.callApi { post("api/v1/disbursements/$id/approve") }
+    suspend fun cancelBatch(id: String): ApiResult<Batch> = http.callApi { post("api/v1/disbursements/$id/cancel") }
+    suspend fun exportBatch(id: String): ApiResult<ByteArray> = http.callApi { post("api/v1/disbursements/$id/export") }
+    suspend fun batchPaid(id: String, reference: String): ApiResult<Batch> = http.callApi { post("api/v1/disbursements/$id/paid") { contentType(ContentType.Application.Json); setBody(PaidRequest(reference)) } }
+    suspend fun rejectPayout(id: String, line: Int, reason: String): ApiResult<Unit> = http.callApi { post("api/v1/disbursements/$id/items/$line/reject") { contentType(ContentType.Application.Json); setBody(RejectRequest(reason)) } }
+
+    suspend fun partner(): ApiResult<PartnerStatus> = http.callApi { get("api/v1/partner") }
+    suspend fun saveBrand(body: BrandRequest): ApiResult<PartnerBrand> = http.callApi { put("api/v1/partner/brand") { contentType(ContentType.Application.Json); setBody(body) } }
+    suspend fun saveLogo(png: ByteArray): ApiResult<Unit> = http.callApi { put("api/v1/partner/logo") { setBody(ByteArrayContent(png, ContentType.Image.PNG)) } }
+    suspend fun removeLogo(): ApiResult<Unit> = http.callApi { delete("api/v1/partner/logo") }
+    suspend fun invite(label: String): ApiResult<Invite> = http.callApi { post("api/v1/partner/invites") { contentType(ContentType.Application.Json); setBody(InviteRequest(label)) } }
+    suspend fun merchants(): ApiResult<List<Merchant>> = http.callApi { get("api/v1/partner/merchants") }
+    suspend fun removeMerchant(id: String): ApiResult<Unit> = http.callApi { delete("api/v1/partner/merchants/$id") }
+    suspend fun joinPartner(code: String): ApiResult<PartnerStatus> = http.callApi { post("api/v1/partner-link") { contentType(ContentType.Application.Json); setBody(JoinRequest(code)) } }
+    suspend fun leavePartner(): ApiResult<Unit> = http.callApi { delete("api/v1/partner-link") }
+
     suspend fun chargeSettings(): ApiResult<ChargeSettings> = http.callApi { get("api/v1/charge-settings") }
     suspend fun saveChargeSettings(requireBuyer: Boolean): ApiResult<ChargeSettings> = http.callApi { put("api/v1/charge-settings") { contentType(ContentType.Application.Json); setBody(ChargeSettings(requireBuyer)) } }
 

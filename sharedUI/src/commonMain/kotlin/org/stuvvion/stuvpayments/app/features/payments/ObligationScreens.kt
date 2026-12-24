@@ -39,6 +39,7 @@ import org.stuvvion.stuvpayments.app.features.invoicing.BuyerState
 import org.stuvvion.stuvpayments.app.features.invoicing.InvoiceSection
 import org.stuvvion.stuvpayments.app.features.points.QrDialog
 import org.stuvvion.stuvpayments.app.platform.Receipt
+import org.stuvvion.stuvpayments.app.platform.rememberFilePicker
 import org.stuvvion.stuvpayments.app.platform.rememberPrinter
 import org.stuvvion.stuvpayments.app.ui.ConfirmDialog
 import org.stuvvion.stuvpayments.app.ui.Field
@@ -72,12 +73,27 @@ fun ObligationsScreen(api: PaymentsApi, canWrite: Boolean, onNew: () -> Unit, on
     var done by remember(first.data) { mutableStateOf((first.data?.size ?: 0) < PAGE) }
     var error by remember(first.data) { mutableStateOf<String?>(null) }
     val all = first.data.orEmpty() + more
+    var imported by remember { mutableStateOf<String?>(null) }
+    val pick = rememberFilePicker(listOf("csv")) { file ->
+        imported = "Cargando…"
+        scope.launch {
+            imported = when (val r = api.importCharges(file.bytes)) {
+                is ApiResult.Success -> "Cobros cargados: ${r.value.accepted}." + r.value.failed.take(10).joinToString("") { "\nLínea ${it.line}: ${it.reason}" } +
+                    if (r.value.failed.size > 10) "\nY ${r.value.failed.size - 10} líneas más con errores." else ""
+                is ApiResult.Failure -> r.error.userMessage()
+            }
+            first.reload()
+        }
+    }
     Screen("Cobros", actions = {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             if (canWrite) Button(onClick = onNew) { Text("Nuevo cobro") }
+            if (canWrite) OutlinedButton(onClick = pick) { Text("Cargar archivo") }
             for (s in listOf(null, "PENDING", "PAID", "CANCELLED", "REFUNDED")) FilterChip(status == s, { status = s }, { Text(s?.let(::statusLabel) ?: "Todos") })
         }
     }) {
+        imported?.let { Text(it) }
+        if (canWrite) Text("Archivo CSV con las columnas: referencia, nombre, correo, concepto, valor, iva y, si quieres, vence (AAAA-MM-DD).", style = MaterialTheme.typography.bodySmall)
         StateBox(first.loading, first.error, all.isEmpty(), "No hay cobros con este filtro", onRetry = { first.reload() }) {
             GlassCard(Modifier.fillMaxWidth()) { all.forEach { ObligationRow(it) { onOpen(it.id) } } }
             error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
