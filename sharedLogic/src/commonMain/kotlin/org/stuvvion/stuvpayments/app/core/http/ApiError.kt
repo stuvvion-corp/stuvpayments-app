@@ -98,6 +98,8 @@ fun ApiError.userMessage(): String = when (this) {
 
 /** Mensajes de negocio de stuvpayments que una persona puede provocar. Los demás se muestran como llegan. */
 private fun spanish(message: String): String = when {
+    message == "another person must approve the batch" -> "Esta orden la preparaste tú: debe aprobarla otra persona con rol de propietario"
+    message == "the batch was already downloaded" -> "Esa orden ya se descargó. Vuelve a abrirla para descargarla otra vez"
     message == "reference already exists" -> "Ya existe un cobro con esa referencia"
     message == "the alert is already reviewed" -> "Esa alerta ya está revisada"
     message.startsWith("note must have") -> "Escribe qué encontraste, entre 5 y 500 caracteres"

@@ -152,7 +152,8 @@ import kotlinx.serialization.Serializable
 @Serializable class ImportResult(val accepted: Int, val failed: List<ImportFailure>)
 
 /** [status]: DRAFT, APPROVED, PAID o CANCELLED. */
-@Serializable data class Batch(val id: String, val name: String, val status: String, val count: Int, val totalCents: Long, val createdAt: String)
+@Serializable data class Batch(val id: String, val name: String, val status: String, val count: Int, val totalCents: Long, val createdAt: String, val exportedAt: String? = null)
+@Serializable class DisbursementSettings(val selfApproval: Boolean)
 /** [status]: PENDING, PAID o REJECTED. [document] y [account] llegan ocultos. */
 @Serializable class PayoutItem(val line: Int, val name: String, val document: String, val bank: String, val accountType: String, val account: String, val amountCents: Long, val concept: String, val status: String, val detail: String? = null)
 @Serializable class BatchDetail(val batch: Batch, val items: List<PayoutItem>)

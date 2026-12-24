@@ -61,7 +61,10 @@ class PaymentsApi(private val http: HttpClient, private val managementUrl: Strin
     }
     suspend fun approveBatch(id: String): ApiResult<Batch> = http.callApi { post("api/v1/disbursements/$id/approve") }
     suspend fun cancelBatch(id: String): ApiResult<Batch> = http.callApi { post("api/v1/disbursements/$id/cancel") }
-    suspend fun exportBatch(id: String): ApiResult<ByteArray> = http.callApi { post("api/v1/disbursements/$id/export") }
+    /** [again]: descargar de nuevo una orden ya descargada. */
+    suspend fun exportBatch(id: String, again: Boolean = false): ApiResult<ByteArray> = http.callApi { post("api/v1/disbursements/$id/export?again=$again") }
+    suspend fun disbursementSettings(): ApiResult<DisbursementSettings> = http.callApi { get("api/v1/disbursements/settings") }
+    suspend fun saveDisbursementSettings(selfApproval: Boolean): ApiResult<DisbursementSettings> = http.callApi { put("api/v1/disbursements/settings") { contentType(ContentType.Application.Json); setBody(DisbursementSettings(selfApproval)) } }
     suspend fun batchPaid(id: String, reference: String): ApiResult<Batch> = http.callApi { post("api/v1/disbursements/$id/paid") { contentType(ContentType.Application.Json); setBody(PaidRequest(reference)) } }
     suspend fun rejectPayout(id: String, line: Int, reason: String): ApiResult<Unit> = http.callApi { post("api/v1/disbursements/$id/items/$line/reject") { contentType(ContentType.Application.Json); setBody(RejectRequest(reason)) } }
 
