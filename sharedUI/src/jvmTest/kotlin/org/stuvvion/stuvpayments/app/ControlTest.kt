@@ -183,10 +183,10 @@ class ControlTest {
 
     @Test fun aPaymentOrderIsApproved() {
         val batch = """{"id":"b1","name":"Enero","status":"DRAFT","count":1,"totalCents":1250,"createdAt":"2026-12-24T15:00:00Z"}"""
-        withServer(mapOf("/api/v1/disbursements" to "[$batch]", "/api/v1/disbursements/b1/approve" to batch,
+        withServer(mapOf("/api/v1/disbursements" to "[$batch]", "/api/v1/disbursements/settings" to """{"selfApproval":false}""", "/api/v1/disbursements/b1/approve" to batch,
             "/api/v1/disbursements/b1" to """{"batch":$batch,"items":[{"line":2,"name":"Leo","document":"5675","bank":"Banco A","accountType":"AHORROS","account":"2233","amountCents":1250,"concept":"Factura","status":"PENDING"}]}""")) { app ->
             runComposeUiTest {
-                setContent { MaterialTheme { DisbursementsScreen(app.payments) } }
+                setContent { MaterialTheme { DisbursementsScreen(app.payments, isOwner = true) } }
                 fun see(text: String) = waitUntil(text, 10_000) { onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isNotEmpty() }
                 see("Por aprobar"); onNodeWithText("Enero", substring = true).performClick()
                 see("Banco A"); onNodeWithText("Aprobar").performClick()

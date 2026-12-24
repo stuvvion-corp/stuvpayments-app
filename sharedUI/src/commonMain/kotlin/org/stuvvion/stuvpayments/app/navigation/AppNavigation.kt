@@ -35,7 +35,7 @@ import org.stuvvion.stuvpayments.app.ui.AppIcons
 import org.stuvvion.stuvpayments.app.ui.rememberLoader
 
 enum class Route(val title: String, val icon: ImageVector, val ownerOnly: Boolean = false) {
-    Home("Inicio", AppIcons.Home), New("Nuevo cobro", AppIcons.New), Obligations("Cobros", AppIcons.List), Points("Cobro con QR", AppIcons.Qr), Remittance("Remesas", AppIcons.Upload, true), Disbursements("Órdenes de pago", AppIcons.Upload, true), Partner("Socio", AppIcons.Person, true), Assistant("Asistente", AppIcons.Assistant), Incidents("Diferencias", AppIcons.Alert), Claims("Reclamos", AppIcons.Claim),
+    Home("Inicio", AppIcons.Home), New("Nuevo cobro", AppIcons.New), Obligations("Cobros", AppIcons.List), Points("Cobro con QR", AppIcons.Qr), Remittance("Remesas", AppIcons.Upload, true), Disbursements("Órdenes de pago", AppIcons.Upload), Partner("Socio", AppIcons.Person, true), Assistant("Asistente", AppIcons.Assistant), Incidents("Diferencias", AppIcons.Alert), Claims("Reclamos", AppIcons.Claim),
     Invoices("Facturas", AppIcons.Invoice), Reports("Cierre y reportes", AppIcons.Chart),
     Settlement("Conciliación", AppIcons.Upload, true), Reminders("Recordatorios", AppIcons.Mail, true), Access("Accesos", AppIcons.Clock, true), Audit("Bitácora", AppIcons.Shield, true), Alerts("Alertas", AppIcons.Bell, true),
     Nuvei("Nuvei", AppIcons.Card, true), Keys("Conexiones", AppIcons.Link, true), Personal("Datos personales", AppIcons.Person, true), Settings("Ajustes", AppIcons.Settings),
@@ -74,7 +74,7 @@ fun AppNavigation(user: SessionUser, container: AppContainer, appearance: String
             Route.Obligations -> ObligationsScreen(api, canWrite, onNew = { route = Route.New }, onOpen = open)
             Route.Points -> PointsScreen(api, isOwner)
             Route.Remittance -> RemittanceScreen(api, remittance?.simulated == true)
-            Route.Disbursements -> DisbursementsScreen(api)
+            Route.Disbursements -> DisbursementsScreen(api, isOwner)
             Route.Partner -> PartnerScreen(api)
             Route.Assistant -> AssistantScreen(api, open)
             Route.Incidents -> IncidentsScreen(api, isOwner, canWrite, open)
