@@ -73,7 +73,10 @@ class PaymentsApi(private val http: HttpClient, private val managementUrl: Strin
     suspend fun saveLogo(png: ByteArray): ApiResult<Unit> = http.callApi { put("api/v1/partner/logo") { setBody(ByteArrayContent(png, ContentType.Image.PNG)) } }
     suspend fun removeLogo(): ApiResult<Unit> = http.callApi { delete("api/v1/partner/logo") }
     suspend fun invite(label: String): ApiResult<Invite> = http.callApi { post("api/v1/partner/invites") { contentType(ContentType.Application.Json); setBody(InviteRequest(label)) } }
-    suspend fun merchants(): ApiResult<List<Merchant>> = http.callApi { get("api/v1/partner/merchants") }
+    suspend fun merchants(month: String? = null): ApiResult<List<Merchant>> = http.callApi { get("api/v1/partner/merchants" + month?.let { "?month=$it" }.orEmpty()) }
+    suspend fun saveCommission(id: String, bps: Int): ApiResult<Unit> = http.callApi { put("api/v1/partner/merchants/$id/commission") { contentType(ContentType.Application.Json); setBody(CommissionRequest(bps)) } }
+    /** Imagen pública del socio; [path] viene de [partner]. */
+    suspend fun partnerLogo(path: String): ApiResult<ByteArray> = http.callApi { get(path.removePrefix("/")) }
     suspend fun removeMerchant(id: String): ApiResult<Unit> = http.callApi { delete("api/v1/partner/merchants/$id") }
     suspend fun joinPartner(code: String): ApiResult<PartnerStatus> = http.callApi { post("api/v1/partner-link") { contentType(ContentType.Application.Json); setBody(JoinRequest(code)) } }
     suspend fun leavePartner(): ApiResult<Unit> = http.callApi { delete("api/v1/partner-link") }
