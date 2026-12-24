@@ -13,6 +13,8 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.runComposeUiTest
 import com.sun.net.httpserver.HttpServer
+import org.stuvvion.stuvpayments.app.features.disbursements.DisbursementsScreen
+import org.stuvvion.stuvpayments.app.features.partner.PartnerScreen
 import org.stuvvion.stuvpayments.app.features.points.PointsScreen
 import org.stuvvion.stuvpayments.app.features.remittance.RemittanceScreen
 import java.net.InetSocketAddress
@@ -176,6 +178,30 @@ class ControlTest {
             fun see(text: String) = waitUntil(text, 10_000) { onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isNotEmpty() }
             see("SIMULACIÓN"); see("Luz Paz"); onNodeWithText("Actualizar").performClick()
             waitUntil("envío", 10_000) { sent.any { it.startsWith("POST /api/v1/remittances/t1/refresh") } }
+        }
+    }
+
+    @Test fun aPaymentOrderIsApproved() {
+        val batch = """{"id":"b1","name":"Enero","status":"DRAFT","count":1,"totalCents":1250,"createdAt":"2026-12-24T15:00:00Z"}"""
+        withServer(mapOf("/api/v1/disbursements" to "[$batch]", "/api/v1/disbursements/b1/approve" to batch,
+            "/api/v1/disbursements/b1" to """{"batch":$batch,"items":[{"line":2,"name":"Leo","document":"5675","bank":"Banco A","accountType":"AHORROS","account":"2233","amountCents":1250,"concept":"Factura","status":"PENDING"}]}""")) { app ->
+            runComposeUiTest {
+                setContent { MaterialTheme { DisbursementsScreen(app.payments) } }
+                fun see(text: String) = waitUntil(text, 10_000) { onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isNotEmpty() }
+                see("Por aprobar"); onNodeWithText("Enero", substring = true).performClick()
+                see("Banco A"); onNodeWithText("Aprobar").performClick()
+                see("Son 1 pagos"); onAllNodesWithText("Aprobar")[1].performClick()
+                waitUntil("envío", 10_000) { sent.any { it.startsWith("POST /api/v1/disbursements/b1/approve") } }
+            }
+        }
+    }
+
+    @Test fun aMerchantJoinsItsPartner() = withServer(mapOf("/api/v1/partner" to """{"isPartner":false}""", "/api/v1/partner-link" to """{"isPartner":false,"partnerName":"Red Sur","linkedAt":"2026-12-24T15:00:00Z"}""")) { app ->
+        runComposeUiTest {
+            setContent { MaterialTheme { PartnerScreen(app.payments) } }
+            fun see(text: String) = waitUntil(text, 10_000) { onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isNotEmpty() }
+            see("Código del socio"); onNodeWithText("Código del socio").performTextInput("abc123"); onNodeWithText("Unirme").performClick()
+            waitUntil("envío", 10_000) { sent.any { it == """POST /api/v1/partner-link {"code":"abc123"}""" } }
         }
     }
 

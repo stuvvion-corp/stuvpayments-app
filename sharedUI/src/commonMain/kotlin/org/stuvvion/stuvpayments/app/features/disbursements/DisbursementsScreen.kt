@@ -1,0 +1,128 @@
+package org.stuvvion.stuvpayments.app.features.disbursements
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.material3.Button
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.launch
+import org.stuvvion.stuvpayments.app.core.http.ApiResult
+import org.stuvvion.stuvpayments.app.core.http.userMessage
+import org.stuvvion.stuvpayments.app.features.payments.PaymentsApi
+import org.stuvvion.stuvpayments.app.features.payments.formatCents
+import org.stuvvion.stuvpayments.app.ui.ConfirmDialog
+import org.stuvvion.stuvpayments.app.ui.Field
+import org.stuvvion.stuvpayments.app.ui.FormDialog
+import org.stuvvion.stuvpayments.app.ui.GlassCard
+import org.stuvvion.stuvpayments.app.ui.GlassRow
+import org.stuvvion.stuvpayments.app.ui.Row2
+import org.stuvvion.stuvpayments.app.ui.Screen
+import org.stuvvion.stuvpayments.app.ui.SectionTitle
+import org.stuvvion.stuvpayments.app.ui.StateBox
+import org.stuvvion.stuvpayments.app.ui.errorOrNull
+import org.stuvvion.stuvpayments.app.ui.rememberLoader
+import org.stuvvion.stuvpayments.app.features.payments.Batch
+import org.stuvvion.stuvpayments.app.platform.rememberFilePicker
+import org.stuvvion.stuvpayments.app.platform.rememberFileSaver
+import org.stuvvion.stuvpayments.app.ui.dateTime
+
+private fun batchStatus(s: String) = when (s) { "DRAFT" -> "Por aprobar"; "APPROVED" -> "Aprobada"; "PAID" -> "Pagada"; "CANCELLED" -> "Cancelada"; else -> s }
+private fun itemStatus(s: String) = when (s) { "PENDING" -> "Por pagar"; "PAID" -> "Pagada"; "REJECTED" -> "Rechazada"; else -> s }
+
+/** Órdenes de pago a terceros. La organización paga en su banco: aquí no se mueve dinero. */
+@Composable
+fun DisbursementsScreen(api: PaymentsApi) {
+    var open by remember { mutableStateOf<String?>(null) }
+    val batches = rememberLoader(Unit) { api.batches() }
+    val id = open
+    if (id != null) { BatchScreen(api, id) { open = null; batches.reload() }; return }
+    val scope = rememberCoroutineScope()
+    var name by remember { mutableStateOf("") }
+    var message by remember { mutableStateOf<String?>(null) }
+    val pick = rememberFilePicker(listOf("csv")) { file ->
+        scope.launch {
+            when (val r = api.createBatch(name.trim(), file.bytes)) {
+                is ApiResult.Success -> { name = ""; message = null; open = r.value.id }
+                is ApiResult.Failure -> message = r.error.userMessage()
+            }
+        }
+    }
+    Screen("Órdenes de pago", "Prepara pagos a proveedores o personal y págalos en tu banco. Aquí no se mueve dinero") {
+        Column(Modifier.widthIn(max = 560.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Field("Nombre de la orden", name, { name = it })
+            Button(enabled = name.isNotBlank(), onClick = pick) { Text("Cargar archivo") }
+            Text("CSV con las columnas: nombre, documento, banco, tipo (AHORROS o CORRIENTE), cuenta, valor, concepto.", style = MaterialTheme.typography.bodySmall)
+            message?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+        }
+        StateBox(batches.loading, batches.error, batches.data?.isEmpty() == true, "Todavía no hay órdenes", onRetry = { batches.reload() }) {
+            GlassCard(Modifier.fillMaxWidth()) {
+                batches.data.orEmpty().forEach { b ->
+                    GlassRow("${b.name} · ${formatCents(b.totalCents)}", "${batchStatus(b.status)} · ${b.count} pagos · ${dateTime(b.createdAt)}", onClick = { open = b.id })
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun BatchScreen(api: PaymentsApi, id: String, onBack: () -> Unit) {
+    val detail = rememberLoader(id) { api.batch(id) }
+    val save = rememberFileSaver()
+    val scope = rememberCoroutineScope()
+    var approving by remember { mutableStateOf<Batch?>(null) }
+    var paying by remember { mutableStateOf(false) }
+    var rejecting by remember { mutableStateOf<Int?>(null) }
+    var message by remember { mutableStateOf<String?>(null) }
+    StateBox(detail.loading, detail.error, onRetry = { detail.reload() }) {
+        val d = detail.data ?: return@StateBox
+        val b = d.batch
+        Screen(b.name, "${batchStatus(b.status)} · ${formatCents(b.totalCents)}", actions = {
+            Row2 {
+                TextButton(onClick = onBack) { Text("Volver a las órdenes") }
+                if (b.status == "DRAFT") Button(onClick = { approving = b }) { Text("Aprobar") }
+                if (b.status == "APPROVED") {
+                    Button(onClick = { scope.launch { message = when (val r = api.exportBatch(id)) { is ApiResult.Success -> save("orden-de-pago.csv", r.value); is ApiResult.Failure -> r.error.userMessage() } } }) { Text("Descargar para el banco") }
+                    OutlinedButton(onClick = { paying = true }) { Text("Ya la pagué") }
+                }
+                if (b.status == "DRAFT" || b.status == "APPROVED") OutlinedButton(onClick = { scope.launch { message = api.cancelBatch(id).errorOrNull(); detail.reload() } }) { Text("Cancelar orden") }
+            }
+        }) {
+            message?.let { Text(it) }
+            GlassCard(Modifier.fillMaxWidth()) {
+                d.items.forEach { i ->
+                    GlassRow("${i.name} · ${formatCents(i.amountCents)}", "${i.bank} ${i.account} · ${i.concept} · ${itemStatus(i.status)}" + i.detail?.let { " · $it" }.orEmpty(), trailing = {
+                        if ((b.status == "APPROVED" || b.status == "PAID") && i.status != "REJECTED") TextButton(onClick = { rejecting = i.line }) { Text("Rechazado") }
+                    })
+                }
+            }
+        }
+        approving?.let {
+            ConfirmDialog("Aprobar la orden", "Son ${it.count} pagos por ${formatCents(it.totalCents)}. Revisa las cuentas antes de aprobar.", "Aprobar", { approving = null; detail.reload() }) { api.approveBatch(id).errorOrNull() }
+        }
+        if (paying) {
+            var reference by remember { mutableStateOf("") }
+            FormDialog("Confirmar el pago", "Guardar", reference.isNotBlank(), { paying = false; detail.reload() }, submit = { api.batchPaid(id, reference.trim()).errorOrNull() }) {
+                Text("Confirma que pagaste en tu banco. Si alguno falló, márcalo después como rechazado.")
+                Field("Comprobante del banco", reference, { reference = it })
+            }
+        }
+        rejecting?.let { line ->
+            var reason by remember { mutableStateOf("") }
+            FormDialog("Pago rechazado", "Guardar", reason.isNotBlank(), { rejecting = null; detail.reload() }, submit = { api.rejectPayout(id, line, reason.trim()).errorOrNull() }) {
+                Field("Motivo", reason, { reason = it })
+            }
+        }
+    }
+}

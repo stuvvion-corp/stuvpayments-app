@@ -146,7 +146,26 @@ import kotlinx.serialization.Serializable
 
 @Serializable class ErasureRequest(val identifier: String)
 /** [retained] se conservan hasta [retainedUntil] como máximo, sin el correo. [pending] no se tocan. */
-@Serializable class ErasureSummary(val erased: Int, val retained: Int, val pending: Int, val retainedUntil: String? = null)
+@Serializable class ErasureSummary(val erased: Int, val retained: Int, val pending: Int, val retainedUntil: String? = null, val otherErased: Int = 0, val otherRetained: Int = 0)
+
+@Serializable class ImportFailure(val line: Int, val reason: String)
+@Serializable class ImportResult(val accepted: Int, val failed: List<ImportFailure>)
+
+/** [status]: DRAFT, APPROVED, PAID o CANCELLED. */
+@Serializable data class Batch(val id: String, val name: String, val status: String, val count: Int, val totalCents: Long, val createdAt: String)
+/** [status]: PENDING, PAID o REJECTED. [document] y [account] llegan ocultos. */
+@Serializable class PayoutItem(val line: Int, val name: String, val document: String, val bank: String, val accountType: String, val account: String, val amountCents: Long, val concept: String, val status: String, val detail: String? = null)
+@Serializable class BatchDetail(val batch: Batch, val items: List<PayoutItem>)
+@Serializable class PaidRequest(val reference: String)
+@Serializable class RejectRequest(val reason: String)
+
+@Serializable class PartnerBrand(val name: String, val color: String, val support: String, val hasLogo: Boolean = false)
+@Serializable class PartnerStatus(val isPartner: Boolean, val brand: PartnerBrand? = null, val partnerName: String? = null, val linkedAt: String? = null)
+@Serializable class BrandRequest(val name: String, val color: String, val support: String)
+@Serializable class InviteRequest(val label: String)
+@Serializable class Invite(val code: String, val expiresAt: String)
+@Serializable class JoinRequest(val code: String)
+@Serializable class Merchant(val id: String, val label: String, val name: String, val paidCount: Long, val paidCents: Long, val pendingCount: Long, val pendingCents: Long)
 
 @Serializable class WebhookRequest(val url: String)
 /** [secret] solo llega al crearlo. */

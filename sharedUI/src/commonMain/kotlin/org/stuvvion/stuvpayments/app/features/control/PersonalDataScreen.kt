@@ -43,9 +43,9 @@ fun PersonalDataScreen(api: PaymentsApi) {
             message?.let { Text(it) }
             found?.let { s ->
                 val lines = erasureLines(s)
-                if (lines.isEmpty()) Text("No hay cobros con ese dato.") else {
+                if (lines.isEmpty()) Text("No hay datos guardados con ese dato.") else {
                     lines.forEach { Text(it) }
-                    if (s.erased + s.retained > 0) Button(onClick = { confirming = true }) { Text("Eliminar datos") }
+                    if (s.erased + s.retained + s.otherErased > 0) Button(onClick = { confirming = true }) { Text("Eliminar datos") }
                 }
                 Text("No borra lo que ya tienen Nuvei, Facturación, los correos enviados ni las copias de seguridad.", style = MaterialTheme.typography.bodySmall)
             }
@@ -79,4 +79,6 @@ internal fun erasureLines(s: ErasureSummary): List<String> = buildList {
     if (s.erased > 0) add("${count(s.erased)} sin pagos: se eliminan nombre, correo, identificación, referencia, concepto y firma.")
     if (s.retained > 0) add("${count(s.retained)} con pagos: se elimina el correo. Lo demás se conserva por obligación tributaria hasta el ${s.retainedUntil}, como máximo, y luego se elimina solo.")
     if (s.pending > 0) add("${count(s.pending)} por cobrar o con un reclamo sin responder: no se tocan. Resuélvelos primero.")
+    if (s.otherErased > 0) add("Beneficiarios u órdenes de pago que se eliminan: ${s.otherErased}.")
+    if (s.otherRetained > 0) add("Beneficiarios u órdenes de pago que se conservan por ahora (remesa en curso o pago que hay que respaldar): ${s.otherRetained}.")
 }
