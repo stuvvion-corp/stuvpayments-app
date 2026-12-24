@@ -7,11 +7,13 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.runComposeUiTest
 import com.sun.net.httpserver.HttpServer
+import org.stuvvion.stuvpayments.app.features.points.PointsScreen
 import java.net.InetSocketAddress
 import java.util.concurrent.CopyOnWriteArrayList
 import kotlin.test.Test
@@ -154,6 +156,15 @@ class ControlTest {
             fun see(text: String) = waitUntil(text, 10_000) { onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isNotEmpty() }
             see("Dirección de tu aviso"); onNodeWithText("Dirección de tu aviso").performTextInput("https://andes.ec/p"); onNodeWithText("Guardar").performClick()
             see("Aviso guardado"); assertEquals(1, sent.count { it == """PUT /api/v1/privacy-notice {"url":"https://andes.ec/p"}""" })
+        }
+    }
+
+    @Test fun aFixedQrIsCreatedAndShown() = withServer(mapOf("/api/v1/collection-points" to """[{"id":"p1","code":"CAJA1","name":"Caja principal","branch":"Matriz","register":"1","concept":"Consumo","vatPercent":15.0,"active":true,"url":"https://pay.stuvvion.com/q/abc"}]""")) { app ->
+        runComposeUiTest {
+            setContent { MaterialTheme { PointsScreen(app.payments, isOwner = true) } }
+            fun see(text: String) = waitUntil(text, 10_000) { onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isNotEmpty() }
+            see("Valor libre"); onNodeWithText("Ver QR").performClick()
+            see("Copiar enlace"); onNodeWithContentDescription("Código QR").assertExists()
         }
     }
 

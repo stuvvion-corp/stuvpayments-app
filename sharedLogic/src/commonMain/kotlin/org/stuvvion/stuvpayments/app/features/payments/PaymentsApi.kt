@@ -33,6 +33,14 @@ class PaymentsApi(private val http: HttpClient, private val managementUrl: Strin
         post("api/v1/obligations") { header("Idempotency-Key", key); contentType(ContentType.Application.Json); setBody(body) }
     }
 
+    suspend fun correctPayer(id: String, name: String, email: String): ApiResult<Obligation> = http.callApi {
+        put("api/v1/obligations/$id/payer") { contentType(ContentType.Application.Json); setBody(PayerCorrection(name, email)) }
+    }
+
+    suspend fun points(): ApiResult<List<CollectionPoint>> = http.callApi { get("api/v1/collection-points") }
+    suspend fun createPoint(body: PointRequest): ApiResult<CollectionPoint> = http.callApi { post("api/v1/collection-points") { contentType(ContentType.Application.Json); setBody(body) } }
+    suspend fun updatePoint(id: String, body: PointRequest): ApiResult<CollectionPoint> = http.callApi { put("api/v1/collection-points/$id") { contentType(ContentType.Application.Json); setBody(body) } }
+
     suspend fun chargeSettings(): ApiResult<ChargeSettings> = http.callApi { get("api/v1/charge-settings") }
     suspend fun saveChargeSettings(requireBuyer: Boolean): ApiResult<ChargeSettings> = http.callApi { put("api/v1/charge-settings") { contentType(ContentType.Application.Json); setBody(ChargeSettings(requireBuyer)) } }
 

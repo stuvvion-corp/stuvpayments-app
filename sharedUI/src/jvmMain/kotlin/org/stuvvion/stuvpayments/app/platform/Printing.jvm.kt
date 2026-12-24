@@ -78,6 +78,13 @@ internal class ReceiptPage(private val receipt: Receipt) : Printable {
             }
             y += size * .3f
         }
+        receipt.qr?.let { png ->
+            val image = ImageIO.read(ByteArrayInputStream(png)) ?: return@let
+            val side = (width * .8f).toInt()
+            y += size
+            g.drawImage(image, ((width - side) / 2).toInt(), y.toInt(), side, side, null)
+            y += side
+        }
         receipt.signature?.let { png ->
             val image = ImageIO.read(ByteArrayInputStream(png)) ?: return@let
             val w = (width * .7f).toInt()

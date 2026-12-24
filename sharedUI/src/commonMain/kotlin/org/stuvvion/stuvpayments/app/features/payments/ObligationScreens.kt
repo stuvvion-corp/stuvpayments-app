@@ -37,6 +37,7 @@ import org.stuvvion.stuvpayments.app.features.claims.ClaimSection
 import org.stuvvion.stuvpayments.app.features.invoicing.BuyerFields
 import org.stuvvion.stuvpayments.app.features.invoicing.BuyerState
 import org.stuvvion.stuvpayments.app.features.invoicing.InvoiceSection
+import org.stuvvion.stuvpayments.app.features.points.QrDialog
 import org.stuvvion.stuvpayments.app.platform.Receipt
 import org.stuvvion.stuvpayments.app.platform.rememberPrinter
 import org.stuvvion.stuvpayments.app.ui.ConfirmDialog
@@ -158,6 +159,8 @@ fun ObligationDetailScreen(api: PaymentsApi, id: String, isOwner: Boolean, canWr
     val browser = LocalUriHandler.current
     val printer = rememberPrinter()
     val scope = rememberCoroutineScope()
+    var showingQr by remember { mutableStateOf(false) }
+    var correcting by remember { mutableStateOf(false) }
     var cancelling by remember { mutableStateOf(false) }
     var reminding by remember { mutableStateOf(false) }
     var signing by remember { mutableStateOf(false) }
@@ -174,10 +177,12 @@ fun ObligationDetailScreen(api: PaymentsApi, id: String, isOwner: Boolean, canWr
                 if (o.status == "PENDING") {
                     Button(onClick = { clipboard.setText(AnnotatedString(o.paymentUrl)); message = "Enlace copiado" }) { Text("Copiar enlace de pago") }
                     OutlinedButton(onClick = { browser.openUri(o.paymentUrl) }) { Text("Abrir página") }
+                    OutlinedButton(onClick = { showingQr = true }) { Text("Mostrar QR") }
                     if (canCollect) OutlinedButton(onClick = { collecting = true }) { Text("Registrar pago en caja") }
                     if (canWrite) OutlinedButton(onClick = { reminding = true }) { Text("Recordatorio") }
                 }
                 if (canWrite) OutlinedButton(onClick = { signing = true }) { Text("Pedir firma") }
+                if (isOwner && o.payerEmail.isNotEmpty()) OutlinedButton(onClick = { correcting = true }) { Text("Corregir datos") }
                 OutlinedButton(onClick = { scope.launch { message = printer(receipt(d, signatures.data?.lastOrNull())) } }) { Text("Imprimir") }
                 OutlinedButton(onClick = { detail.reload(); signatures.reload(); reminders.reload() }) { Text("Actualizar") }
                 if (isOwner && o.status == "PENDING") OutlinedButton(onClick = { cancelling = true }) { Text("Anular", color = MaterialTheme.colorScheme.error) }
@@ -211,6 +216,8 @@ fun ObligationDetailScreen(api: PaymentsApi, id: String, isOwner: Boolean, canWr
             }
             Text("Es una firma manuscrita tomada en pantalla. No equivale a una firma electrónica con certificado.", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Normal)
         }
+        if (showingQr) QrDialog("Pago con tarjeta", formatCents(o.amountCents), listOf("Concepto" to o.concept, "Referencia" to o.reference), o.paymentUrl, "Escanea con la cámara de tu teléfono para pagar.") { showingQr = false }
+        if (correcting) CorrectionDialog(api, o) { correcting = false; detail.reload() }
         if (cancelling) ConfirmDialog("Anular cobro", "El enlace dejará de servir. No se puede deshacer.", "Anular cobro", { cancelling = false; detail.reload() }) { api.cancel(id).errorOrNull() }
         if (collecting) DirectPaymentDialog(api, o) { collecting = false; detail.reload() }
         refunding?.let { p ->
@@ -224,6 +231,17 @@ fun ObligationDetailScreen(api: PaymentsApi, id: String, isOwner: Boolean, canWr
         }
         if (reminding) ReminderDialog(api, id, o.payerEmail) { sent -> reminding = false; if (sent) { message = "Recordatorio enviado"; reminders.reload() } }
         if (signing) SignatureDialog(api, id) { saved -> signing = false; if (saved) signatures.reload() }
+    }
+}
+
+@Composable
+private fun CorrectionDialog(api: PaymentsApi, o: Obligation, onClose: () -> Unit) {
+    var name by remember { mutableStateOf(o.payerName) }
+    var email by remember { mutableStateOf(o.payerEmail) }
+    FormDialog("Corregir datos", "Guardar", name.isNotBlank() && email.isNotBlank(), onClose, submit = { api.correctPayer(o.id, name.trim(), email.trim()).errorOrNull() }) {
+        Field("Nombre", name, { name = it })
+        Field("Correo", email, { email = it })
+        Text("Las facturas ya emitidas no cambian.", style = MaterialTheme.typography.bodySmall)
     }
 }
 
