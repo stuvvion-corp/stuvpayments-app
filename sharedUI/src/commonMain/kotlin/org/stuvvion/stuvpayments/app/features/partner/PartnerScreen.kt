@@ -42,13 +42,13 @@ import org.stuvvion.stuvpayments.app.platform.rememberFilePicker
 
 /** Socios y marca blanca. Un socio ve su marca y sus comercios; un comercio se une con el código que le dio su socio. */
 @Composable
-fun PartnerScreen(api: PaymentsApi) {
+fun PartnerScreen(api: PaymentsApi, onChanged: () -> Unit = {}) {
     val status = rememberLoader(Unit) { api.partner() }
     Screen("Socio", "Marca blanca: las páginas de pago de los comercios llevan la marca de su socio") {
         StateBox(status.loading, status.error, onRetry = { status.reload() }) {
             val s = status.data ?: return@StateBox
             Column(Modifier.widthIn(max = 560.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (s.isPartner) PartnerSide(api, s) { status.reload() } else MerchantSide(api, s) { status.reload() }
+                if (s.isPartner) PartnerSide(api, s) { status.reload() } else MerchantSide(api, s) { status.reload(); onChanged() }
             }
         }
     }
@@ -62,6 +62,7 @@ private fun MerchantSide(api: PaymentsApi, s: PartnerStatus, reload: () -> Unit)
     val scope = rememberCoroutineScope()
     if (s.linkedAt != null) {
         Text("Tu socio es ${s.partnerName ?: "una organización que todavía no puso su marca"}. Ve cuánto cobras y cuánto tienes pendiente, no tus cobros ni los datos de tus clientes.")
+        s.commissionBps?.takeIf { it > 0 }?.let { Text("Comisión que anotó tu socio: ${percent(it)} % de lo cobrado. Aquí no se cobra ni se descuenta.") }
         OutlinedButton(onClick = { leaving = true }) { Text("Dejar a este socio") }
     } else {
         Text("Si un socio te dio un código, escríbelo aquí. Podrá ver tus totales cobrados y pendientes, y tus páginas de pago llevarán su marca.")
@@ -74,7 +75,10 @@ private fun MerchantSide(api: PaymentsApi, s: PartnerStatus, reload: () -> Unit)
 
 @Composable
 private fun PartnerSide(api: PaymentsApi, s: PartnerStatus, reload: () -> Unit) {
-    val merchants = rememberLoader(Unit) { api.merchants() }
+    var month by remember { mutableStateOf<String?>(null) } // null = últimos 30 días
+    var typedMonth by remember { mutableStateOf("") }
+    var rating by remember { mutableStateOf<Merchant?>(null) }
+    val merchants = rememberLoader(month) { api.merchants(month) }
     val scope = rememberCoroutineScope()
     val clipboard = LocalClipboardManager.current
     var name by remember(s) { mutableStateOf(s.brand?.name.orEmpty()) }
@@ -106,12 +110,36 @@ private fun PartnerSide(api: PaymentsApi, s: PartnerStatus, reload: () -> Unit) 
         }
     }) { Text("Crear código") }
     SectionTitle("Comercios")
+    Row2 {
+        Field("Mes (AAAA-MM)", typedMonth, { typedMonth = it }, hint = "Vacío: últimos 30 días")
+        TextButton(onClick = { month = typedMonth.trim().ifEmpty { null }; merchants.reload() }) { Text("Ver") }
+    }
     StateBox(merchants.loading, merchants.error, merchants.data?.isEmpty() == true, "Todavía no hay comercios", onRetry = { merchants.reload() }) {
         GlassCard(Modifier.fillMaxWidth()) {
             merchants.data.orEmpty().forEach { m ->
-                GlassRow(m.label, "Cobrado en 30 días: ${formatCents(m.paidCents)} (${m.paidCount}) · Pendiente: ${formatCents(m.pendingCents)} (${m.pendingCount})", trailing = { TextButton(onClick = { removing = m }) { Text("Quitar") } })
+                GlassRow(m.label, "Cobrado ${month?.let { "en $it" } ?: "en 30 días"}: ${formatCents(m.paidCents)} (${m.paidCount}) · Pendiente: ${formatCents(m.pendingCents)} (${m.pendingCount})" +
+                    (if (m.commissionBps > 0) " · Comisión ${percent(m.commissionBps)} %: ${formatCents(m.commissionCents)}" else ""), trailing = {
+                    Row2 { TextButton(onClick = { rating = m }) { Text("Comisión") }; TextButton(onClick = { removing = m }) { Text("Quitar") } }
+                })
             }
         }
     }
+    rating?.let { m ->
+        var rate by remember(m.id) { mutableStateOf(percent(m.commissionBps)) }
+        val bps = parseBps(rate)
+        FormDialog("Comisión de ${m.label}", "Guardar", bps != null, { rating = null; merchants.reload() }, submit = { api.saveCommission(m.id, bps ?: 0).errorOrNull() }) {
+            Text("Porcentaje que acordaste con el comercio. Él lo ve. Solo se calcula: aquí no se cobra ni se descuenta.")
+            Field("Porcentaje (0 a 50)", rate, { rate = it })
+        }
+    }
     removing?.let { m -> ConfirmDialog("Quitar a ${m.label}", "Dejará de usar tu marca.", "Quitar", { removing = null; merchants.reload() }) { api.removeMerchant(m.id).errorOrNull() } }
+}
+
+/** 150 → "1,50". */
+private fun percent(bps: Int) = "${bps / 100},${(bps % 100).toString().padStart(2, '0')}"
+
+/** "1,5" → 150. null si no es un porcentaje de 0 a 50 con hasta dos decimales. */
+private fun parseBps(text: String): Int? {
+    val parts = Regex("^(\\d{1,2})(?:[.,](\\d{1,2}))?$").find(text.trim())?.groupValues ?: return null
+    return (parts[1].toInt() * 100 + parts[2].padEnd(2, '0').toInt()).takeIf { it <= 5000 }
 }

@@ -1,5 +1,7 @@
 package org.stuvvion.stuvpayments.app
 
+import androidx.compose.ui.test.performTextClearance
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.ComposeUiTest
@@ -202,6 +204,19 @@ class ControlTest {
             fun see(text: String) = waitUntil(text, 10_000) { onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isNotEmpty() }
             see("Código del socio"); onNodeWithText("Código del socio").performTextInput("abc123"); onNodeWithText("Unirme").performClick()
             waitUntil("envío", 10_000) { sent.any { it == """POST /api/v1/partner-link {"code":"abc123"}""" } }
+        }
+    }
+
+    @Test fun aPartnerNotesTheCommissionOfAMerchant() = withServer(mapOf("/api/v1/partner" to """{"isPartner":true}""",
+        "/api/v1/partner/merchants" to """[{"id":"m1","label":"Colegio","name":"Andes","paidCount":1,"paidCents":700,"pendingCount":0,"pendingCents":0}]""",
+        "/api/v1/partner/merchants/m1/commission" to "")) { app ->
+        runComposeUiTest {
+            setContent { MaterialTheme { PartnerScreen(app.payments) } }
+            fun see(text: String) = waitUntil(text, 10_000) { onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isNotEmpty() }
+            see("Colegio"); onNodeWithText("Comisión").performScrollTo().performClick()
+            see("Porcentaje (0 a 50)"); onNodeWithText("Porcentaje (0 a 50)").performTextClearance(); onNodeWithText("Porcentaje (0 a 50)").performTextInput("1,5")
+            onNodeWithText("Guardar").performClick()
+            waitUntil("envío", 10_000) { sent.any { it == """PUT /api/v1/partner/merchants/m1/commission {"bps":150}""" } }
         }
     }
 

@@ -161,12 +161,13 @@ import kotlinx.serialization.Serializable
 @Serializable class RejectRequest(val reason: String)
 
 @Serializable class PartnerBrand(val name: String, val color: String, val support: String, val hasLogo: Boolean = false)
-@Serializable class PartnerStatus(val isPartner: Boolean, val brand: PartnerBrand? = null, val partnerName: String? = null, val linkedAt: String? = null)
+@Serializable class PartnerStatus(val isPartner: Boolean, val brand: PartnerBrand? = null, val partnerName: String? = null, val linkedAt: String? = null, val partnerColor: String? = null, val partnerLogo: String? = null, val commissionBps: Int? = null)
+@Serializable class CommissionRequest(val bps: Int)
 @Serializable class BrandRequest(val name: String, val color: String, val support: String)
 @Serializable class InviteRequest(val label: String)
 @Serializable class Invite(val code: String, val expiresAt: String)
 @Serializable class JoinRequest(val code: String)
-@Serializable class Merchant(val id: String, val label: String, val name: String, val paidCount: Long, val paidCents: Long, val pendingCount: Long, val pendingCents: Long)
+@Serializable class Merchant(val id: String, val label: String, val name: String, val paidCount: Long, val paidCents: Long, val pendingCount: Long, val pendingCents: Long, val commissionBps: Int = 0, val commissionCents: Long = 0)
 
 @Serializable class WebhookRequest(val url: String)
 /** [secret] solo llega al crearlo. */

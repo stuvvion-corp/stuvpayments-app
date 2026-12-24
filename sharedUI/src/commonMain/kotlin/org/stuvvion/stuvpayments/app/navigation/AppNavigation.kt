@@ -1,5 +1,11 @@
 package org.stuvvion.stuvpayments.app.navigation
 
+import org.stuvvion.stuvpayments.app.ui.PartnerMark
+import org.stuvvion.stuvpayments.app.ui.PartnerColors
+import org.stuvvion.stuvpayments.app.ui.BrandLogo
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.Modifier
+import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -56,15 +62,19 @@ fun AppNavigation(user: SessionUser, container: AppContainer, appearance: String
     // Solo aparece si el servidor tiene un operador de remesas conectado.
     val remittance = rememberLoader(user.userId) { if (isOwner) api.remittanceStatus() else null }.data
     val canWrite = !readOnly
+    val partner = rememberLoader(user.userId) { api.partner() }
+    val branded = partner.data?.takeIf { it.partnerName != null }
     var route by remember { mutableStateOf<Route?>(Route.Home) } // null = pantalla "Más"
     var obligation by remember { mutableStateOf<String?>(null) }
     val open = { id: String -> obligation = id }
     val id = obligation
 
+    PartnerColors(branded?.partnerColor) {
     AdaptiveShell(
         items = Route.entries.filter { (it != Route.Remittance || remittance?.enabled == true) && if (readOnly) it in READ_ONLY else !it.ownerOnly || isOwner }.map { NavItem(it.name, it.title, it.icon) },
         primary = PRIMARY, current = route?.name, onSelect = { obligation = null; route = it?.let(Route::valueOf) },
         onBack = if (id != null) ({ obligation = null }) else null, username = user.username, onSignOut = onSignOut,
+        brand = { if (branded != null) PartnerMark(api, branded, it) else BrandLogo(it.height(22.dp)) },
     ) {
         if (id != null) ObligationDetailScreen(api, id, isOwner, canWrite, canCollect = isOwner || canWrite && access.data?.canRecordPayments == true)
         else when (route) {
@@ -75,7 +85,7 @@ fun AppNavigation(user: SessionUser, container: AppContainer, appearance: String
             Route.Points -> PointsScreen(api, isOwner)
             Route.Remittance -> RemittanceScreen(api, remittance?.simulated == true)
             Route.Disbursements -> DisbursementsScreen(api, isOwner)
-            Route.Partner -> PartnerScreen(api)
+            Route.Partner -> PartnerScreen(api, onChanged = partner::reload)
             Route.Assistant -> AssistantScreen(api, open)
             Route.Incidents -> IncidentsScreen(api, isOwner, canWrite, open)
             Route.Claims -> ClaimsScreen(api, isOwner, canWrite, open)
@@ -91,5 +101,6 @@ fun AppNavigation(user: SessionUser, container: AppContainer, appearance: String
             Route.Nuvei -> NuveiScreen(api)
             Route.Settings -> SettingsScreen(user, container.lock, appearance, onAppearance, onSignOut)
         }
+    }
     }
 }
