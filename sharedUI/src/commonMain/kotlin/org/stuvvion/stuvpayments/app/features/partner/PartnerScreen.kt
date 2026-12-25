@@ -3,6 +3,7 @@ package org.stuvvion.stuvpayments.app.features.partner
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
@@ -111,7 +112,7 @@ private fun PartnerSide(api: PaymentsApi, s: PartnerStatus, reload: () -> Unit) 
     }) { Text("Crear código") }
     SectionTitle("Comercios")
     Row2 {
-        Field("Mes (AAAA-MM)", typedMonth, { typedMonth = it }, hint = "Vacío: últimos 30 días")
+        Field("Mes (AAAA-MM)", typedMonth, { typedMonth = it }, Modifier.width(240.dp), hint = "Vacío: últimos 30 días")
         TextButton(onClick = { month = typedMonth.trim().ifEmpty { null }; merchants.reload() }) { Text("Ver") }
     }
     StateBox(merchants.loading, merchants.error, merchants.data?.isEmpty() == true, "Todavía no hay comercios", onRetry = { merchants.reload() }) {
