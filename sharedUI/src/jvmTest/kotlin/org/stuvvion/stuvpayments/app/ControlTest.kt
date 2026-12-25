@@ -1,5 +1,6 @@
 package org.stuvvion.stuvpayments.app
 
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.material3.MaterialTheme
@@ -213,6 +214,8 @@ class ControlTest {
         runComposeUiTest {
             setContent { MaterialTheme { PartnerScreen(app.payments) } }
             fun see(text: String) = waitUntil(text, 10_000) { onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isNotEmpty() }
+            see("Colegio"); onNodeWithText("Mes (AAAA-MM)").performScrollTo().performTextInput("2026-11"); onNodeWithText("Ver").assertIsDisplayed().performClick()
+            see("Cobrado en 2026-11")
             see("Colegio"); onNodeWithText("Comisión").performScrollTo().performClick()
             see("Porcentaje (0 a 50)"); onNodeWithText("Porcentaje (0 a 50)").performTextClearance(); onNodeWithText("Porcentaje (0 a 50)").performTextInput("1,5")
             onNodeWithText("Guardar").performClick()
