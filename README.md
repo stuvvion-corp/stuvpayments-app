@@ -30,6 +30,21 @@ El resultado queda en `desktopApp/build/compose/binaries/main/`. Para una versi�
 
 Para repartirlos hay que firmarlos: macOS bloquea las apps descargadas sin firma y notarización de Apple (cuenta de desarrollador), y Windows muestra una advertencia si falta un certificado de firma de código. [Documentación](https://kotlinlang.org/docs/multiplatform/compose-native-distribution.html).
 
+### Firma en GitHub Actions
+
+Para que el instalador de macOS salga firmado y notarizado, crea estos secretos del repositorio (Settings › Secrets and variables › Actions):
+
+| Secreto | Qué es |
+|---|---|
+| `MAC_CERT_P12` | El certificado "Developer ID Application" exportado como .p12, en base64 |
+| `MAC_CERT_PASSWORD` | La contraseña del .p12 |
+| `MAC_SIGN_IDENTITY` | El nombre del certificado |
+| `APPLE_ID` | El correo de la cuenta de desarrollador |
+| `APPLE_APP_PASSWORD` | Una contraseña específica de app |
+| `APPLE_TEAM_ID` | El identificador del equipo |
+
+Sin ellos sale sin firmar. Todavía no se ha probado con un certificado real. El de Windows sigue sin firmar: el paso se añade según el servicio de firma que se contrate, porque los certificados actuales ya no suelen entregarse como archivo.
+
 ## Entrar con huella
 
 Se activa en Ajustes, es opcional y vale para ese equipo. La comprueba el sistema (Touch ID o Windows Hello, que también admite rostro o PIN); la app solo recibe sí o no. Bloquea al abrir y tras 10 minutos sin uso, y siempre se puede entrar con la contraseña.

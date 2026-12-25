@@ -1,4 +1,5 @@
-# Prueba la app y crea los instaladores de Windows y macOS (sin firmar). No publica ni despliega nada:
+# Prueba la app y crea los instaladores de Windows y macOS. El de macOS se firma y notariza si están los secretos (ver README).
+# No publica ni despliega nada:
 # los instaladores quedan como archivos de la ejecución, en Actions.
 name: apps
 on:
@@ -39,13 +40,44 @@ jobs:
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: "21" }
       - uses: gradle/actions/setup-gradle@v4
+      # Solo en main o a mano: los secretos de firma no se usan en los PR.
+      - name: Certificado de Apple
+        if: runner.os == 'macOS' && github.event_name != 'pull_request'
+        env:
+          CERT: ${{ secrets.MAC_CERT_P12 }}
+          CERT_PASSWORD: ${{ secrets.MAC_CERT_PASSWORD }}
+        run: |
+          [ -n "$CERT" ] || { echo "::warning::Sin certificado de Apple: el instalador sale sin firmar."; exit 0; }
+          keychain="$RUNNER_TEMP/firma.keychain-db"; password="$(uuidgen)"
+          echo "$CERT" | base64 --decode > "$RUNNER_TEMP/cert.p12"
+          security create-keychain -p "$password" "$keychain"
+          security set-keychain-settings -lut 3600 "$keychain"
+          security unlock-keychain -p "$password" "$keychain"
+          security import "$RUNNER_TEMP/cert.p12" -k "$keychain" -P "$CERT_PASSWORD" -T /usr/bin/codesign
+          security set-key-partition-list -S apple-tool:,apple: -s -k "$password" "$keychain" > /dev/null
+          security list-keychains -d user -s "$keychain" login.keychain-db
+          rm "$RUNNER_TEMP/cert.p12"
+          echo "MAC_SIGN=true" >> "$GITHUB_ENV"
       # Las direcciones de producción salen de gradle.properties.
       - name: Instalador
         shell: bash
         env:
           APP_ENV: ${{ inputs.environment || 'prod' }}
           VERSION: ${{ inputs.version || '1.0.0' }}
-        run: ./gradlew --no-daemon ":desktopApp:${{ matrix.task }}" "-Pstuvvion.env=$APP_ENV" "-Pstuvvion.versionName=$VERSION" --console=plain
+          SIGN_IDENTITY: ${{ secrets.MAC_SIGN_IDENTITY }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_APP_PASSWORD: ${{ secrets.APPLE_APP_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          tasks=(":desktopApp:${{ matrix.task }}")
+          args=("-Pstuvvion.env=$APP_ENV" "-Pstuvvion.versionName=$VERSION")
+          if [ "${MAC_SIGN:-}" = true ]; then
+            tasks+=(":desktopApp:notarizeDmg")
+            args+=("-Pcompose.desktop.mac.sign=true" "-Pcompose.desktop.mac.signing.identity=$SIGN_IDENTITY"
+              "-Pcompose.desktop.mac.notarization.appleID=$APPLE_ID" "-Pcompose.desktop.mac.notarization.password=$APPLE_APP_PASSWORD"
+              "-Pcompose.desktop.mac.notarization.teamID=$APPLE_TEAM_ID")
+          fi
+          ./gradlew --no-daemon "${tasks[@]}" "${args[@]}" --console=plain
       - uses: actions/upload-artifact@v4
         with:
           name: instalador-${{ matrix.name }}
