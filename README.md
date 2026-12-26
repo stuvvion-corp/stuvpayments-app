@@ -1,12 +1,13 @@
 # stuvpayments-app
 
-App de escritorio de STUVVION PAYMENTS en Kotlin Multiplatform con Compose. Usa la API de [stuvpayments-api](https://github.com/stuvvion-corp/stuvpayments-api). Hoy se compila para escritorio (macOS, Windows y Linux).
+App de STUVVION PAYMENTS en Kotlin Multiplatform con Compose. Usa la API de [stuvpayments-api](https://github.com/stuvvion-corp/stuvpayments-api). Se compila para escritorio (macOS, Windows y Linux) y Android.
 
 | Módulo | Contenido |
 |---|---|
 | `sharedLogic` | Sesión, API y modelos |
 | `sharedUI` | Pantallas, firma e impresión |
 | `desktopApp` | Ventana, almacenamiento cifrado e instaladores |
+| `androidApp` | Actividad, almacenamiento cifrado y huella en Android |
 
 ## Ejecutar
 
@@ -44,6 +45,19 @@ Para que el instalador de macOS salga firmado y notarizado, crea estos secretos 
 | `APPLE_TEAM_ID` | El identificador del equipo |
 
 Sin ellos sale sin firmar. Todavía no se ha probado con un certificado real. El de Windows sigue sin firmar: el paso se añade según el servicio de firma que se contrate, porque los certificados actuales ya no suelen entregarse como archivo.
+
+## Android
+
+Requiere Android 10 o superior y el SDK de Android (plataforma 37).
+
+```
+./gradlew :androidApp:assembleDebug -Pstuvvion.env=prod      # .apk para instalar a mano
+./gradlew :androidApp:bundleRelease -Pstuvvion.env=prod      # .aab para Google Play
+```
+
+En GitHub Actions el job `android` deja los dos como archivos de la ejecución. Para que el `.aab` salga firmado crea los secretos `ANDROID_KEYSTORE` (el archivo .jks en base64), `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` y `ANDROID_KEY_PASSWORD`. Guarda la clave en un lugar seguro: sin ella no se puede actualizar la app publicada.
+
+La sesión se cifra con el almacén de claves del teléfono, la impresión usa el servicio de Android y en producción no se permiten capturas de pantalla. Todavía no se ha probado en un teléfono.
 
 ## Entrar con huella
 

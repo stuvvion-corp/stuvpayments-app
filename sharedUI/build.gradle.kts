@@ -1,11 +1,17 @@
 plugins {
     alias(libs.plugins.kotlinMultiplatform)
+    alias(libs.plugins.androidMultiplatformLibrary)
     alias(libs.plugins.composeMultiplatform)
     alias(libs.plugins.composeCompiler)
 }
 
 kotlin {
     jvm()
+    android {
+        namespace = "org.stuvvion.stuvpayments.app.ui"
+        compileSdk = 37
+        minSdk = 29
+    }
     sourceSets {
         commonMain.dependencies {
             api(project(":sharedLogic"))
@@ -17,6 +23,10 @@ kotlin {
         }
         jvmMain.dependencies {
             // Solo para dibujar el código QR (Apache 2.0).
+            implementation(libs.zxing.core)
+        }
+        androidMain.dependencies {
+            implementation(libs.androidx.activity.compose)
             implementation(libs.zxing.core)
         }
         jvmTest.dependencies {
