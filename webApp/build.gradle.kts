@@ -13,8 +13,10 @@ fun envUrl(name: String, dev: String): String = (findProperty("stuvvion.$appEnv.
 val settings = mapOf("environment" to appEnv, "authBaseUrl" to envUrl("authBaseUrl", "http://localhost:8080"), "apiBaseUrl" to envUrl("apiBaseUrl", "http://localhost:8084"))
 
 tasks.withType<Copy>().matching { it.name == "wasmJsProcessResources" }.configureEach {
-    inputs.properties(settings)
-    filesMatching("index.html") { expand(settings) }
+    // Copia local: la caché de configuración no admite que la acción apunte al script.
+    val values = HashMap(settings)
+    inputs.properties(values)
+    filesMatching("index.html") { expand(values) }
 }
 
 kotlin {
