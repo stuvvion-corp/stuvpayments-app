@@ -19,5 +19,4 @@ captures
 node_modules/
 .env*.local
 webApp/dist/
-kotlin-js-store/
 iosApp/*.xcodeproj/

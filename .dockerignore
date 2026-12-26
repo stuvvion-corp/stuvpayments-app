@@ -1,0 +1,4 @@
+*
+!nginx.conf
+!webApp/build/dist/wasmJs/productionExecutable/**
+**/*.map

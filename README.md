@@ -1,12 +1,13 @@
 # stuvpayments-app
 
-App de STUVVION PAYMENTS en Kotlin Multiplatform con Compose. Usa la API de [stuvpayments-api](https://github.com/stuvvion-corp/stuvpayments-api). Se compila para escritorio (macOS, Windows y Linux), Android e iOS.
+App de STUVVION PAYMENTS en Kotlin Multiplatform con Compose. Usa la API de [stuvpayments-api](https://github.com/stuvvion-corp/stuvpayments-api). Se compila para escritorio (macOS, Windows y Linux), Android, iOS y web.
 
 | Módulo | Contenido |
 |---|---|
 | `sharedLogic` | Sesión, API y modelos |
 | `sharedUI` | Pantallas, firma e impresión |
 | `desktopApp` | Ventana, almacenamiento cifrado e instaladores |
+| `webApp` | La app en el navegador (Kotlin/Wasm) |
 | `iosApp` | Proyecto de Xcode para iPhone y iPad |
 | `androidApp` | Actividad, almacenamiento cifrado y huella en Android |
 
@@ -69,6 +70,19 @@ cd iosApp && xcodegen && open iosApp.xcodeproj
 ```
 
 La sesión se guarda en el Llavero, el bloqueo usa Face ID o Touch ID y la impresión usa AirPrint. El job `ios` de Actions solo comprueba que compila para el simulador. Instalarla en un iPhone o publicarla necesita la cuenta de desarrollador de Apple. Todavía no se ha probado en un equipo.
+
+## Web
+
+Vive en su propio dominio (`cobros.stuvvion.com`) y en su propio contenedor, como StuvGraph Studio. Llama a Management y a la API desde el navegador, así que los dos deben admitir ese origen en CORS.
+
+```
+./gradlew :webApp:wasmJsBrowserDevelopmentRun                     # http://localhost:3000 (Management en :8080 y la API en :8084, con CORS a :3000)
+./gradlew :webApp:wasmJsBrowserDistribution -Pstuvvion.env=prod   # archivos en webApp/build/dist/wasmJs/productionExecutable
+```
+
+Una etiqueta `vX.Y.Z` la publica (`.github/workflows/deploy.yml`): imagen `stuvvion/stuvpayments-web` en ECR y `deploy.sh stuvpayments-web`. Sin Actions: `ops/release.sh stuvpayments-web X.Y.Z` en stuvvion-infra.
+
+La sesión dura lo que la pestaña y no hay entrada con huella. Se necesita un navegador reciente (Chrome o Edge 119, Firefox 120, Safari 18.2).
 
 ## Entrar con huella
 

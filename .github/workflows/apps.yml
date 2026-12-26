@@ -1,5 +1,5 @@
 # Prueba la app y crea los instaladores de Windows, macOS y Android, y compila la de iOS para el simulador. El de macOS se firma y notariza si están los secretos (ver README).
-# No publica ni despliega nada:
+# No publica ni despliega nada (la web se despliega con deploy.yml, solo al crear una etiqueta):
 # los instaladores quedan como archivos de la ejecución, en Actions.
 name: apps
 on:
@@ -81,6 +81,24 @@ jobs:
         with:
           name: simulador-ios
           path: iosApp/build/derived/Build/Products/Debug-iphonesimulator/iosApp.app
+          if-no-files-found: error
+
+  web:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "21" }
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Web
+        env:
+          APP_ENV: ${{ inputs.environment || 'prod' }}
+        run: ./gradlew --no-daemon :webApp:wasmJsBrowserDistribution "-Pstuvvion.env=$APP_ENV" --console=plain
+      - uses: actions/upload-artifact@v4
+        with:
+          name: web
+          path: webApp/build/dist/wasmJs/productionExecutable/
           if-no-files-found: error
 
   installers:

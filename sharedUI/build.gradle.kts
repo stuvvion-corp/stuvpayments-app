@@ -1,3 +1,5 @@
+import org.jetbrains.kotlin.gradle.ExperimentalWasmDsl
+
 plugins {
     alias(libs.plugins.kotlinMultiplatform)
     alias(libs.plugins.androidMultiplatformLibrary)
@@ -7,6 +9,8 @@ plugins {
 
 kotlin {
     jvm()
+    @OptIn(ExperimentalWasmDsl::class)
+    wasmJs { browser() }
     listOf(iosArm64(), iosSimulatorArm64()).forEach { target ->
         target.binaries.framework { baseName = "SharedUI"; isStatic = true }
     }
@@ -27,6 +31,10 @@ kotlin {
         jvmMain.dependencies {
             // Solo para dibujar el código QR (Apache 2.0).
             implementation(libs.zxing.core)
+        }
+        wasmJsMain.dependencies {
+            implementation(libs.kotlinx.browser)
+            implementation(libs.qrcode)
         }
         androidMain.dependencies {
             implementation(libs.androidx.activity.compose)
