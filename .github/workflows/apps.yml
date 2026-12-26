@@ -1,4 +1,4 @@
-# Prueba la app y crea los instaladores de Windows, macOS y Android. El de macOS se firma y notariza si están los secretos (ver README).
+# Prueba la app y crea los instaladores de Windows, macOS y Android, y compila la de iOS para el simulador. El de macOS se firma y notariza si están los secretos (ver README).
 # No publica ni despliega nada:
 # los instaladores quedan como archivos de la ejecución, en Actions.
 name: apps
@@ -59,6 +59,28 @@ jobs:
           path: |
             androidApp/build/outputs/apk/debug/*.apk
             androidApp/build/outputs/bundle/release/*.aab
+          if-no-files-found: error
+
+  # Compila para el simulador, sin firma. Para un iPhone o la App Store hace falta la cuenta de desarrollador de Apple.
+  ios:
+    runs-on: macos-15
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "21" }
+      - uses: gradle/actions/setup-gradle@v4
+      - run: brew install xcodegen
+      - name: Compilar
+        run: |
+          cd iosApp
+          xcodegen
+          xcodebuild -project iosApp.xcodeproj -scheme iosApp -configuration Debug -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' ARCHS=arm64 CODE_SIGNING_ALLOWED=NO -derivedDataPath build/derived build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: simulador-ios
+          path: iosApp/build/derived/Build/Products/Debug-iphonesimulator/iosApp.app
           if-no-files-found: error
 
   installers:

@@ -1,12 +1,13 @@
 # stuvpayments-app
 
-App de STUVVION PAYMENTS en Kotlin Multiplatform con Compose. Usa la API de [stuvpayments-api](https://github.com/stuvvion-corp/stuvpayments-api). Se compila para escritorio (macOS, Windows y Linux) y Android.
+App de STUVVION PAYMENTS en Kotlin Multiplatform con Compose. Usa la API de [stuvpayments-api](https://github.com/stuvvion-corp/stuvpayments-api). Se compila para escritorio (macOS, Windows y Linux), Android e iOS.
 
 | Módulo | Contenido |
 |---|---|
 | `sharedLogic` | Sesión, API y modelos |
 | `sharedUI` | Pantallas, firma e impresión |
 | `desktopApp` | Ventana, almacenamiento cifrado e instaladores |
+| `iosApp` | Proyecto de Xcode para iPhone y iPad |
 | `androidApp` | Actividad, almacenamiento cifrado y huella en Android |
 
 ## Ejecutar
@@ -58,6 +59,16 @@ Requiere Android 10 o superior y el SDK de Android (plataforma 37).
 En GitHub Actions el job `android` deja los dos como archivos de la ejecución. Para que el `.aab` salga firmado crea los secretos `ANDROID_KEYSTORE` (el archivo .jks en base64), `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` y `ANDROID_KEY_PASSWORD`. Guarda la clave en un lugar seguro: sin ella no se puede actualizar la app publicada.
 
 La sesión se cifra con el almacén de claves del teléfono, la impresión usa el servicio de Android y en producción no se permiten capturas de pantalla. Todavía no se ha probado en un teléfono.
+
+## iOS
+
+Requiere un Mac con Xcode y [XcodeGen](https://github.com/yonaskolb/XcodeGen). iOS 15 o superior.
+
+```
+cd iosApp && xcodegen && open iosApp.xcodeproj
+```
+
+La sesión se guarda en el Llavero, el bloqueo usa Face ID o Touch ID y la impresión usa AirPrint. El job `ios` de Actions solo comprueba que compila para el simulador. Instalarla en un iPhone o publicarla necesita la cuenta de desarrollador de Apple. Todavía no se ha probado en un equipo.
 
 ## Entrar con huella
 

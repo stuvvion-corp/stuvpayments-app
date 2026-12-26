@@ -1,0 +1,42 @@
+# El proyecto de Xcode se genera con XcodeGen: `cd iosApp && xcodegen`. No se versiona.
+name: iosApp
+options:
+  bundleIdPrefix: org.stuvvion
+  deploymentTarget: { iOS: "15.0" }
+targets:
+  iosApp:
+    type: application
+    platform: iOS
+    sources: [iosApp]
+    info:
+      path: build/Info.plist
+      properties:
+        CFBundleDisplayName: STUVVION Payments
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CADisableMinimumFrameDurationOnPhone: true
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+        NSFaceIDUsageDescription: Para entrar en la app sin escribir la contraseña.
+        StuvvionEnvironment: $(STUVVION_ENVIRONMENT)
+        StuvvionAuthBaseUrl: $(STUVVION_AUTH_BASE_URL)
+        StuvvionApiBaseUrl: $(STUVVION_API_BASE_URL)
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: org.stuvvion.payments
+        MARKETING_VERSION: "1.0.0"
+        CURRENT_PROJECT_VERSION: "1"
+        TARGETED_DEVICE_FAMILY: "1,2"
+        SWIFT_VERSION: "5.0"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        # Las mismas direcciones que gradle.properties en producción.
+        STUVVION_ENVIRONMENT: prod
+        STUVVION_AUTH_BASE_URL: https://api.stuvvion.com
+        STUVVION_API_BASE_URL: https://payments.stuvvion.com
+        ENABLE_USER_SCRIPT_SANDBOXING: false
+        FRAMEWORK_SEARCH_PATHS: $(SRCROOT)/../sharedUI/build/xcode-frameworks/$(CONFIGURATION)/$(SDK_NAME)
+        OTHER_LDFLAGS: $(inherited) -framework SharedUI
+    preBuildScripts:
+      - name: Compilar el código Kotlin
+        basedOnDependencyAnalysis: false
+        script: cd "$SRCROOT/.." && ./gradlew :sharedUI:embedAndSignAppleFrameworkForXcode
