@@ -1,10 +1,16 @@
 plugins {
     alias(libs.plugins.kotlinMultiplatform)
+    alias(libs.plugins.androidMultiplatformLibrary)
     alias(libs.plugins.kotlinSerialization)
 }
 
 kotlin {
     jvm()
+    android {
+        namespace = "org.stuvvion.stuvpayments.app.logic"
+        compileSdk = 37
+        minSdk = 29
+    }
     sourceSets {
         commonMain.dependencies {
             implementation(libs.kotlinx.coroutines.core)
@@ -20,5 +26,6 @@ kotlin {
             implementation(libs.ktor.client.mock)
         }
         jvmMain.dependencies { implementation(libs.ktor.client.okhttp) }
+        androidMain.dependencies { implementation(libs.ktor.client.okhttp) }
     }
 }
