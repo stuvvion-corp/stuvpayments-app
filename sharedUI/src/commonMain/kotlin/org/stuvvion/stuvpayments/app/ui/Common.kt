@@ -115,7 +115,7 @@ fun ConfirmDialog(title: String, message: String, confirmLabel: String, onDismis
     val scope = rememberCoroutineScope()
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
-    AlertDialog(
+    AlertDialog(modifier = Modifier.wideDialog(), properties = WideDialogProperties, 
         onDismissRequest = { if (!busy) onDismiss() },
         title = { Text(title) },
         text = { Column(verticalArrangement = Arrangement.spacedBy(8.dp)) { Text(message); error?.let { Text(it, color = MaterialTheme.colorScheme.error) } } },
@@ -132,7 +132,7 @@ fun FormDialog(title: String, submitLabel: String, canSubmit: Boolean, onDismiss
     val scope = rememberCoroutineScope()
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
-    AlertDialog(
+    AlertDialog(modifier = Modifier.wideDialog(), properties = WideDialogProperties, 
         onDismissRequest = { if (!busy) onDismiss() },
         title = { Text(title) },
         text = { Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) { content(); error?.let { Text(it, color = MaterialTheme.colorScheme.error) } } },

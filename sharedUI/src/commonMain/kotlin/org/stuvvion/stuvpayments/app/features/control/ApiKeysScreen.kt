@@ -1,5 +1,7 @@
 package org.stuvvion.stuvpayments.app.features.control
 
+import org.stuvvion.stuvpayments.app.ui.wideDialog
+import org.stuvvion.stuvpayments.app.ui.WideDialogProperties
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -66,6 +68,6 @@ fun ApiKeysScreen(api: PaymentsApi) {
 }
 
 @Composable
-private fun SecretDialog(title: String, secret: String, note: String, onCopy: () -> Unit) = AlertDialog(
+private fun SecretDialog(title: String, secret: String, note: String, onCopy: () -> Unit) = AlertDialog(modifier = Modifier.wideDialog(), properties = WideDialogProperties, 
     onDismissRequest = {}, title = { Text(title) }, text = { SelectionContainer { Text("$secret\n\n$note") } }, confirmButton = { Button(onClick = onCopy) { Text("Copiar y cerrar") } },
 )

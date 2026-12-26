@@ -1,5 +1,7 @@
 package org.stuvvion.stuvpayments.app.features.points
 
+import org.stuvvion.stuvpayments.app.ui.wideDialog
+import org.stuvvion.stuvpayments.app.ui.WideDialogProperties
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -56,7 +58,7 @@ fun QrDialog(title: String, amount: String, rows: List<Pair<String, String>>, ur
     val clipboard = LocalClipboardManager.current
     val scope = rememberCoroutineScope()
     var message by remember { mutableStateOf<String?>(null) }
-    AlertDialog(
+    AlertDialog(modifier = Modifier.wideDialog(), properties = WideDialogProperties, 
         onDismissRequest = onClose,
         title = { Text(title) },
         text = {
