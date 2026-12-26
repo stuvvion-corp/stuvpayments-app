@@ -7,6 +7,9 @@ plugins {
 
 kotlin {
     jvm()
+    listOf(iosArm64(), iosSimulatorArm64()).forEach { target ->
+        target.binaries.framework { baseName = "SharedUI"; isStatic = true }
+    }
     android {
         namespace = "org.stuvvion.stuvpayments.app.ui"
         compileSdk = 37

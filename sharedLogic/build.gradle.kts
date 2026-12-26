@@ -6,6 +6,8 @@ plugins {
 
 kotlin {
     jvm()
+    iosArm64()
+    iosSimulatorArm64()
     android {
         namespace = "org.stuvvion.stuvpayments.app.logic"
         compileSdk = 37
@@ -26,6 +28,7 @@ kotlin {
             implementation(libs.ktor.client.mock)
         }
         jvmMain.dependencies { implementation(libs.ktor.client.okhttp) }
+        iosMain.dependencies { implementation(libs.ktor.client.darwin) }
         androidMain.dependencies { implementation(libs.ktor.client.okhttp) }
     }
 }
