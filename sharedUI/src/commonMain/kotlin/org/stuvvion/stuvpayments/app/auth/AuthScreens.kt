@@ -28,6 +28,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -138,11 +139,13 @@ fun AuthFlow(container: AppContainer, sessionMessage: String?, signingIn: Boolea
 
 @Composable
 private fun Field(label: String, value: String, onChange: (String) -> Unit, type: KeyboardType, secret: Boolean = false, onSubmit: (() -> Unit)? = null) {
+    // En la web, lo tecleado justo después del tabulador aún llega al campo anterior: se descarta para que una contraseña no quede a la vista.
+    var focused by remember { mutableStateOf(false) }
     OutlinedTextField(
-        value = value, onValueChange = onChange, label = { Text(label) }, singleLine = true,
+        value = value, onValueChange = { if (focused) onChange(it) }, label = { Text(label) }, singleLine = true,
         keyboardOptions = KeyboardOptions(keyboardType = type, imeAction = if (onSubmit != null) ImeAction.Go else ImeAction.Next),
         keyboardActions = KeyboardActions(onGo = { onSubmit?.invoke() }),
         visualTransformation = if (secret) PasswordVisualTransformation() else androidx.compose.ui.text.input.VisualTransformation.None,
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().onFocusChanged { focused = it.hasFocus },
     )
 }
