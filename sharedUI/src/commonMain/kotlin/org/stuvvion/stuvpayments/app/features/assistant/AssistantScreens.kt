@@ -2,6 +2,8 @@
 
 package org.stuvvion.stuvpayments.app.features.assistant
 
+import org.stuvvion.stuvpayments.app.ui.wideDialog
+import org.stuvvion.stuvpayments.app.ui.WideDialogProperties
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -132,7 +134,7 @@ private fun TokensView(status: TokenStatus, onRefresh: () -> Unit) {
 fun AiTextDialog(title: String, note: String, onClose: () -> Unit, load: suspend () -> ApiResult<AiText>) {
     val text = rememberLoader(Unit) { load() }
     val clipboard = LocalClipboardManager.current
-    AlertDialog(
+    AlertDialog(modifier = Modifier.wideDialog(), properties = WideDialogProperties, 
         onDismissRequest = onClose, title = { Text(title) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -169,7 +171,7 @@ fun ReminderDialog(api: PaymentsApi, obligationId: String, recipient: String, on
             busy = false
         }
     }
-    AlertDialog(
+    AlertDialog(modifier = Modifier.wideDialog(), properties = WideDialogProperties, 
         onDismissRequest = { onClose(false) }, title = { Text("Recordatorio de pago") },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {

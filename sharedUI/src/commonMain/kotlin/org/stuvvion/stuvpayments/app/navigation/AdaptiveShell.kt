@@ -1,5 +1,6 @@
 package org.stuvvion.stuvpayments.app.navigation
 
+import org.stuvvion.stuvpayments.app.ui.TeamHeader
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -10,7 +11,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -40,7 +40,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.stuvvion.stuvpayments.app.ui.AppIcons
-import org.stuvvion.stuvpayments.app.ui.BrandLogo
 import org.stuvvion.stuvpayments.app.ui.GlassCard
 import org.stuvvion.stuvpayments.app.ui.GlassRow
 import org.stuvvion.stuvpayments.app.ui.GlassTabBar
@@ -64,7 +63,7 @@ private val CONTENT_MAX = 1120.dp
 @Composable
 fun AdaptiveShell(
     items: List<NavItem>, primary: Set<String>, current: String?, onSelect: (String?) -> Unit, onBack: (() -> Unit)?,
-    username: String, onSignOut: () -> Unit, brand: @Composable (Modifier) -> Unit = { BrandLogo(it.height(22.dp)) }, content: @Composable () -> Unit,
+    username: String, onSignOut: () -> Unit, brand: @Composable (Modifier) -> Unit = { TeamHeader("STUVVION", it) }, content: @Composable () -> Unit,
 ) {
     // Cambiar de ancho (girar el iPad, redimensionar la ventana) mueve la pantalla abierta sin perder su estado.
     val latest by rememberUpdatedState(content)
@@ -101,7 +100,7 @@ fun AdaptiveShell(
 @Composable
 private fun Sidebar(items: List<NavItem>, current: String?, onSelect: (String) -> Unit, expanded: Boolean, username: String, onSignOut: () -> Unit, brand: @Composable (Modifier) -> Unit) {
     Column(Modifier.width(if (expanded) 232.dp else 108.dp).fillMaxHeight().background(MaterialTheme.colorScheme.surface).padding(12.dp)) {
-        if (expanded) brand(Modifier.padding(start = 8.dp, top = 8.dp, bottom = 20.dp))
+        if (expanded) brand(Modifier.padding(bottom = 16.dp))
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             items.forEach { item -> SidebarItem(item, item.key == current, expanded) { onSelect(item.key) } }
         }
