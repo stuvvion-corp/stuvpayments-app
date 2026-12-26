@@ -1,3 +1,5 @@
+import org.jetbrains.kotlin.gradle.ExperimentalWasmDsl
+
 plugins {
     alias(libs.plugins.kotlinMultiplatform)
     alias(libs.plugins.androidMultiplatformLibrary)
@@ -6,6 +8,8 @@ plugins {
 
 kotlin {
     jvm()
+    @OptIn(ExperimentalWasmDsl::class)
+    wasmJs { browser() }
     iosArm64()
     iosSimulatorArm64()
     android {
@@ -28,6 +32,7 @@ kotlin {
             implementation(libs.ktor.client.mock)
         }
         jvmMain.dependencies { implementation(libs.ktor.client.okhttp) }
+        wasmJsMain.dependencies { implementation(libs.ktor.client.js) }
         iosMain.dependencies { implementation(libs.ktor.client.darwin) }
         androidMain.dependencies { implementation(libs.ktor.client.okhttp) }
     }
