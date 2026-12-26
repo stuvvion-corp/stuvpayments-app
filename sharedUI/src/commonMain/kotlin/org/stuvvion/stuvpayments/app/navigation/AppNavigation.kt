@@ -1,8 +1,8 @@
 package org.stuvvion.stuvpayments.app.navigation
 
+import org.stuvvion.stuvpayments.app.ui.TeamHeader
 import org.stuvvion.stuvpayments.app.ui.PartnerMark
 import org.stuvvion.stuvpayments.app.ui.PartnerColors
-import org.stuvvion.stuvpayments.app.ui.BrandLogo
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.Modifier
 import androidx.compose.foundation.layout.height
@@ -69,12 +69,13 @@ fun AppNavigation(user: SessionUser, container: AppContainer, appearance: String
     val open = { id: String -> obligation = id }
     val id = obligation
 
+    val team = rememberLoader(user.userId) { api.team() }.data?.organizationName
     PartnerColors(branded?.partnerColor) {
     AdaptiveShell(
         items = Route.entries.filter { (it != Route.Remittance || remittance?.enabled == true) && if (readOnly) it in READ_ONLY else !it.ownerOnly || isOwner }.map { NavItem(it.name, it.title, it.icon) },
         primary = PRIMARY, current = route?.name, onSelect = { obligation = null; route = it?.let(Route::valueOf) },
         onBack = if (id != null) ({ obligation = null }) else null, username = user.username, onSignOut = onSignOut,
-        brand = { if (branded != null) PartnerMark(api, branded, it) else BrandLogo(it.height(22.dp)) },
+        brand = { if (branded != null) PartnerMark(api, branded, it) else TeamHeader(team ?: "STUVVION", it) },
     ) {
         if (id != null) ObligationDetailScreen(api, id, isOwner, canWrite, canCollect = isOwner || canWrite && access.data?.canRecordPayments == true)
         else when (route) {

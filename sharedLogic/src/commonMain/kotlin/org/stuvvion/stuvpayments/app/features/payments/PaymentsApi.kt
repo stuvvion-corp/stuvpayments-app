@@ -193,6 +193,8 @@ class PaymentsApi(private val http: HttpClient, private val managementUrl: Strin
     suspend fun schedules(): ApiResult<List<AccessSchedule>> = http.callApi { get("api/v1/access/schedules") }
     suspend fun saveSchedule(body: AccessSchedule): ApiResult<AccessSchedule> = http.callApi { put("api/v1/access/schedules") { contentType(ContentType.Application.Json); setBody(body) } }
     suspend fun removeSchedule(userId: String?): ApiResult<Unit> = http.callApi { delete("api/v1/access/schedules") { parameter("userId", userId) } }
+    /** Organización de la cuenta, para el selector de equipos. */
+    suspend fun team(): ApiResult<Team> = http.callApi { get("$managementUrl/api/v1/tenant/me") }
     suspend fun members(): ApiResult<List<Member>> = http.callApi { get("$managementUrl/api/v1/tenant/members") }
 
     companion object { fun newKey(): String = b64url(secureRandomBytes(18)) }
@@ -208,3 +210,5 @@ fun formatCents(cents: Long): String {
     val a = if (cents < 0) -cents else cents
     return "${if (cents < 0) "-" else ""}$${a / 100}.${(a % 100).toString().padStart(2, '0')}"
 }
+
+@kotlinx.serialization.Serializable class Team(val organizationName: String? = null)
