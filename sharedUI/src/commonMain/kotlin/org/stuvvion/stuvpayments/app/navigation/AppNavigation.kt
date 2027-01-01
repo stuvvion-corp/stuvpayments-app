@@ -33,7 +33,7 @@ import org.stuvvion.stuvpayments.app.features.payments.SettlementScreen
 import org.stuvvion.stuvpayments.app.features.points.PointsScreen
 import org.stuvvion.stuvpayments.app.features.remittance.RemittanceScreen
 import org.stuvvion.stuvpayments.app.features.settings.AccessScreen
-import org.stuvvion.stuvpayments.app.features.settings.NuveiScreen
+import org.stuvvion.stuvpayments.app.features.settings.IntegrationsScreen
 import org.stuvvion.stuvpayments.app.features.settings.OutsideScheduleScreen
 import org.stuvvion.stuvpayments.app.features.settings.ReminderRuleScreen
 import org.stuvvion.stuvpayments.app.features.settings.SettingsScreen
@@ -44,7 +44,7 @@ enum class Route(val title: String, val icon: ImageVector, val ownerOnly: Boolea
     Home("Inicio", AppIcons.Home), New("Nuevo cobro", AppIcons.New), Obligations("Cobros", AppIcons.List), Points("Cobro con QR", AppIcons.Qr), Remittance("Remesas", AppIcons.Upload, true), Disbursements("Órdenes de pago", AppIcons.Upload), Partner("Socio", AppIcons.Person, true), Assistant("Asistente", AppIcons.Assistant), Incidents("Diferencias", AppIcons.Alert), Claims("Reclamos", AppIcons.Claim),
     Invoices("Facturas", AppIcons.Invoice), Reports("Cierre y reportes", AppIcons.Chart),
     Settlement("Conciliación", AppIcons.Upload, true), Reminders("Recordatorios", AppIcons.Mail, true), Access("Accesos", AppIcons.Clock, true), Audit("Bitácora", AppIcons.Shield, true), Alerts("Alertas", AppIcons.Bell, true),
-    Nuvei("Nuvei", AppIcons.Card, true), Keys("Conexiones", AppIcons.Link, true), Personal("Datos personales", AppIcons.Person, true), Settings("Ajustes", AppIcons.Settings),
+    Integrations("Integraciones", AppIcons.Card, true), Keys("Conexiones", AppIcons.Link, true), Personal("Datos personales", AppIcons.Person, true), Settings("Ajustes", AppIcons.Settings),
 }
 
 /** Lo que ve quien solo consulta. */
@@ -99,7 +99,7 @@ fun AppNavigation(user: SessionUser, container: AppContainer, appearance: String
             Route.Settlement -> SettlementScreen(api)
             Route.Reminders -> ReminderRuleScreen(api)
             Route.Access -> AccessScreen(api)
-            Route.Nuvei -> NuveiScreen(api)
+            Route.Integrations -> IntegrationsScreen(api)
             Route.Settings -> SettingsScreen(user, container.lock, appearance, onAppearance, onSignOut)
         }
     }

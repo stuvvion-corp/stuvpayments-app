@@ -82,7 +82,7 @@ class ControlTest {
                 see("CI-1"); onNodeWithText("Devolver").performClick()
                 see("a la tarjeta con la que se pagó"); assertTrue(sent.none { "refund" in it })
                 onAllNodesWithText("Devolver")[1].performClick()
-                see("Se confirmará cuando Nuvei avise"); assertEquals(1, sent.count { "refund" in it })
+                see("Se confirmará cuando la pasarela avise"); assertEquals(1, sent.count { "refund" in it })
             }
             runComposeUiTest {
                 setContent { MaterialTheme { ObligationDetailScreen(app.payments, "1", isOwner = false, canWrite = true, canCollect = true) } }
@@ -97,7 +97,7 @@ class ControlTest {
         runComposeUiTest {
             setContent { MaterialTheme { AppNavigation(SessionUser("u1", "ana@x.ec", "o1", "MEMBER", scopes = emptyList()), app, "light", {}, {}) } }
             waitUntil("menú", 10_000) { onAllNodesWithText("Bitácora").fetchSemanticsNodes().isNotEmpty() }
-            for (hidden in listOf("Nuevo cobro", "Asistente", "Nuvei", "Conexiones")) assertEquals(0, onAllNodesWithText(hidden).fetchSemanticsNodes().size, hidden)
+            for (hidden in listOf("Nuevo cobro", "Asistente", "Integraciones", "Conexiones")) assertEquals(0, onAllNodesWithText(hidden).fetchSemanticsNodes().size, hidden)
             onNodeWithText("Bitácora").performClick()
             waitUntil("fila", 10_000) { onAllNodesWithText("200.1.2.3", substring = true).fetchSemanticsNodes().isNotEmpty() }
             onNodeWithText("Devolver pago").assertExists(); onNodeWithText("Sin permiso").assertExists()
