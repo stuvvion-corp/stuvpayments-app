@@ -29,14 +29,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 import org.stuvvion.stuvpayments.app.core.auth.SessionUser
-import org.stuvvion.stuvpayments.app.core.http.ApiError
 import org.stuvvion.stuvpayments.app.core.http.ApiResult
 import org.stuvvion.stuvpayments.app.core.http.userMessage
 import org.stuvvion.stuvpayments.app.core.lock.AppLock
 import org.stuvvion.stuvpayments.app.features.payments.AccessSchedule
 import org.stuvvion.stuvpayments.app.features.payments.AccessWindow
 import org.stuvvion.stuvpayments.app.features.payments.Member
-import org.stuvvion.stuvpayments.app.features.payments.NuveiAccountRequest
+import org.stuvvion.stuvpayments.app.features.payments.Integration
+import org.stuvvion.stuvpayments.app.features.payments.IntegrationRequest
 import org.stuvvion.stuvpayments.app.features.payments.PaymentsApi
 import org.stuvvion.stuvpayments.app.ui.Field
 import org.stuvvion.stuvpayments.app.ui.GlassCard
@@ -101,47 +101,65 @@ private fun BiometricSetting(lock: AppLock, userId: String) {
     }
 }
 
-/** Códigos de Nuvei del comercio. La clave se envía cifrada por HTTPS, se guarda cifrada y no se vuelve a mostrar. */
+/** Pasarelas de pago que el comercio conecta con sus propias credenciales. Las claves viajan por HTTPS, se guardan cifradas y no se vuelven a mostrar. */
 @Composable
-fun NuveiScreen(api: PaymentsApi) {
-    val scope = rememberCoroutineScope()
-    // Sin cuenta todavía (404) se muestra el formulario vacío.
-    val account = rememberLoader(Unit) { api.nuveiAccount().let { if (it is ApiResult.Failure && it.error is ApiError.NotFound) null else it } }
-    val saved = account.data
-    var name by remember(saved) { mutableStateOf(saved?.displayName.orEmpty()) }
-    var live by remember(saved) { mutableStateOf(saved?.environment == "LIVE") }
-    var code by remember(saved) { mutableStateOf(saved?.appCode.orEmpty()) }
-    var key by remember(saved) { mutableStateOf("") }
-    var enabled by remember(saved) { mutableStateOf(saved?.enabled ?: true) }
-    var busy by remember { mutableStateOf(false) }
-    var error by remember { mutableStateOf<String?>(null) }
-    Screen("Nuvei", "Los códigos de LinkToPay que Nuvei entregó a tu comercio") {
-        StateBox(account.loading, account.error, onRetry = { account.reload() }) {
+fun IntegrationsScreen(api: PaymentsApi) {
+    val list = rememberLoader(Unit) { api.integrations() }
+    var open by remember { mutableStateOf<String?>(null) }
+    Screen("Integraciones", "Conecta tu pasarela de pago. Cobra una a la vez y el dinero llega directamente a tu cuenta.") {
+        // Al guardar se recarga la lista: el formulario abierto sigue en pantalla mientras tanto.
+        StateBox(list.loading && list.data == null, list.error, onRetry = { list.reload() }) {
             Column(Modifier.widthIn(max = 560.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Field("Nombre que verá quien paga", name, { name = it })
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FilterChip(!live, { live = false }, { Text("Pruebas") }); FilterChip(live, { live = true }, { Text("Producción: cobra dinero real") })
-                }
-                Field("Código (App Code)", code, { code = it })
-                Field("Clave (App Key)", key, { key = it }, secret = true, hint = if (saved != null) "Déjala vacía para conservar la actual" else null)
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) { Switch(enabled, { enabled = it }); Text("Aceptar pagos con tarjeta") }
-                error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-                Button(enabled = !busy && name.trim().length >= 2 && code.isNotBlank() && (saved != null || key.isNotBlank()), onClick = {
-                    busy = true
-                    scope.launch {
-                        error = api.saveNuveiAccount(NuveiAccountRequest(name.trim(), if (live) "LIVE" else "TEST", code.trim(), key.trim().ifEmpty { null }, enabled)).errorOrNull()
-                        busy = false
-                        if (error == null) account.reload()
+                list.data.orEmpty().forEach { item ->
+                    GlassCard(Modifier.fillMaxWidth()) {
+                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            SectionTitle(item.name)
+                            Text(item.description, style = MaterialTheme.typography.bodyMedium)
+                            Text(
+                                when { item.enabled -> "Activa: con ella se cobra"; item.configured -> "Configurada, apagada"; else -> "Sin configurar" },
+                                color = if (item.enabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            OutlinedButton(onClick = { open = if (open == item.provider) null else item.provider }) { Text(if (open == item.provider) "Cerrar" else "Configurar ${item.name}") }
+                            if (open == item.provider) IntegrationForm(api, item, onSaved = list::reload)
+                        }
                     }
-                }) { Text(if (busy) "Guardando…" else "Guardar") }
-                saved?.let {
-                    SectionTitle("Dirección de avisos")
-                    Text("Entrégala a Nuvei. Sin ella, los pagos no se confirman.", style = MaterialTheme.typography.bodyMedium)
-                    SelectionContainer { Text(it.callbackUrl) }
                 }
             }
         }
     }
+}
+
+@Composable
+private fun IntegrationForm(api: PaymentsApi, item: Integration, onSaved: () -> Unit) {
+    val scope = rememberCoroutineScope()
+    var name by remember { mutableStateOf(item.displayName) }
+    var live by remember { mutableStateOf(item.environment == "LIVE") }
+    val values = remember { mutableStateMapOf<String, String>().apply { item.fields.forEach { put(it.name, it.value) } } }
+    var enabled by remember { mutableStateOf(!item.configured || item.enabled) }
+    var busy by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<String?>(null) }
+    Field("Nombre que verá quien paga", name, { name = it })
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FilterChip(!live, { live = false }, { Text("Pruebas") }); FilterChip(live, { live = true }, { Text("Producción: cobra dinero real") })
+    }
+    Text("Dirección de avisos: regístrala en ${item.name}. Sin ella, los pagos no se confirman.", style = MaterialTheme.typography.bodyMedium)
+    SelectionContainer { Text(item.callbackUrl) }
+    item.fields.forEach { f ->
+        val keep = if (f.hidden && item.configured) "Déjalo vacío para conservar el actual" else f.hint.ifEmpty { null }
+        Field(f.label, values[f.name].orEmpty(), { values[f.name] = it }, secret = f.hidden, hint = keep)
+    }
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) { Switch(enabled, { enabled = it }); Text("Cobrar con ${item.name}") }
+    error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+    val complete = item.fields.all { values[it.name].orEmpty().isNotBlank() || it.hidden && item.configured }
+    Button(enabled = !busy && name.trim().length >= 2 && complete, onClick = {
+        busy = true
+        scope.launch {
+            val typed = values.mapValues { it.value.trim() }.filterValues { it.isNotEmpty() }
+            error = api.saveIntegration(item.provider, IntegrationRequest(name.trim(), if (live) "LIVE" else "TEST", typed, enabled)).errorOrNull()
+            busy = false
+            if (error == null) onSaved()
+        }
+    }) { Text(if (busy) "Guardando…" else "Guardar") }
 }
 
 private val DAYS = listOf("Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo")

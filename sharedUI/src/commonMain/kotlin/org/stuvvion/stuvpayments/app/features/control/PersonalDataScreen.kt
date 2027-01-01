@@ -47,7 +47,7 @@ fun PersonalDataScreen(api: PaymentsApi) {
                     lines.forEach { Text(it) }
                     if (s.erased + s.retained + s.otherErased > 0) Button(onClick = { confirming = true }) { Text("Eliminar datos") }
                 }
-                Text("No borra lo que ya tienen Nuvei, Facturación, los correos enviados ni las copias de seguridad.", style = MaterialTheme.typography.bodySmall)
+                Text("No borra lo que ya tienen la pasarela de pago, Facturación, los correos enviados ni las copias de seguridad.", style = MaterialTheme.typography.bodySmall)
             }
         }
         PrivacyNoticeSection(api)

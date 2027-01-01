@@ -41,7 +41,7 @@ import kotlinx.serialization.Serializable
 @Serializable class Payment(
     val id: String, val obligationId: String, val providerTransaction: String, val authorizationCode: String? = null, val amountCents: Long, val excess: Boolean, val status: String,
     val approvedAt: String, val settledAt: String? = null, val netCents: Long? = null,
-    /** CARD pasa por Nuvei; CASH, TRANSFER y OTHER los registra una persona o un sistema. */
+    /** CARD pasa por la pasarela de pago; CASH, TRANSFER y OTHER los registra una persona o un sistema. */
     val channel: String = "CARD", val refundRequestedAt: String? = null,
 )
 @Serializable class DirectPayment(val channel: String, val amountCents: Long, val receipt: String?)
@@ -52,8 +52,13 @@ import kotlinx.serialization.Serializable
     val reference: String, val payerName: String, val payerEmail: String, val concept: String, val amountCents: Long, val vatPercent: Double, val dueDate: String? = null, val buyer: Buyer? = null,
 )
 
-@Serializable class NuveiAccount(val displayName: String, val environment: String, val appCode: String, val enabled: Boolean, val callbackUrl: String)
-@Serializable class NuveiAccountRequest(val displayName: String, val environment: String, val appCode: String, val appKey: String?, val enabled: Boolean)
+/** [hidden]: se escribe oculto y el servidor no lo devuelve; vacío al guardar conserva el guardado. */
+@Serializable class IntegrationField(val name: String, val label: String, val hidden: Boolean, val hint: String = "", val value: String = "")
+@Serializable class Integration(
+    val provider: String, val name: String, val description: String, val configured: Boolean, val enabled: Boolean, val displayName: String,
+    val environment: String, val callbackUrl: String, val fields: List<IntegrationField>,
+)
+@Serializable class IntegrationRequest(val displayName: String, val environment: String, val values: Map<String, String>, val enabled: Boolean)
 
 @Serializable class Incident(val id: String, val kind: String, val providerTransaction: String, val obligationId: String? = null, val detail: String, val createdAt: String)
 @Serializable class Resolution(val resolution: String)

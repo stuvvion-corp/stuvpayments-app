@@ -47,7 +47,7 @@ fun SettlementScreen(api: PaymentsApi) {
             busy = false
         }
     }
-    Screen("Conciliación", "Compara lo que Nuvei abonó en tu banco con los pagos aprobados") {
+    Screen("Conciliación", "Compara lo que la pasarela abonó en tu banco con los pagos aprobados") {
         Text("El archivo es un CSV con las columnas: transaccion, bruto, neto, fecha (AAAA-MM-DD).", style = MaterialTheme.typography.bodyMedium)
         Button(enabled = !busy, onClick = pick) { Text(if (busy) "Importando…" else "Elegir archivo") }
         error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
@@ -110,10 +110,10 @@ private fun FailedReceipts(api: PaymentsApi, canWrite: Boolean, onOpen: (String)
 }
 
 private fun explain(kind: String) = when (kind) {
-    "AMOUNT_MISMATCH" -> "Nuvei aprobó un importe distinto; el cobro sigue pendiente"
+    "AMOUNT_MISMATCH" -> "La pasarela aprobó un importe distinto; el cobro sigue pendiente"
     "EXCESS_PAYMENT" -> "Se pagó un cobro que ya no estaba pendiente; ábrelo y pulsa Devolver"
-    "PARTIAL_REFUND" -> "Se devolvió una parte desde Nuvei"
-    "DISPUTE" -> "El titular de la tarjeta desconoce el cobro; responde en Nuvei"
+    "PARTIAL_REFUND" -> "Se devolvió una parte desde la pasarela"
+    "DISPUTE" -> "El titular de la tarjeta desconoce el cobro; responde en la pasarela"
     "SETTLEMENT_MISMATCH" -> "El archivo de liquidación trae otro importe"
     "SETTLEMENT_OF_REVERSED" -> "Se abonó un pago que ya se había devuelto"
     else -> kind

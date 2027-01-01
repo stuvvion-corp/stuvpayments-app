@@ -211,11 +211,11 @@ fun ObligationDetailScreen(api: PaymentsApi, id: String, isOwner: Boolean, canWr
                 }
             }
             SectionTitle("Pagos")
-            if (d.payments.isEmpty()) Text("Todavía no hay pagos. El estado cambia solo cuando Nuvei confirma.", style = MaterialTheme.typography.bodyMedium)
+            if (d.payments.isEmpty()) Text("Todavía no hay pagos. El estado cambia solo cuando la pasarela confirma.", style = MaterialTheme.typography.bodyMedium)
             else GlassCard(Modifier.fillMaxWidth()) {
                 d.payments.forEach { p ->
                     val card = p.channel == "CARD"
-                    val bank = when { !card -> p.authorizationCode?.let { " · Recibo $it" }.orEmpty(); p.refundRequestedAt != null -> " · Devolución pedida, esperando a Nuvei"; p.settledAt != null -> " · Abonado ${formatCents(p.netCents ?: 0)}"; else -> " · Sin abonar" }
+                    val bank = when { !card -> p.authorizationCode?.let { " · Recibo $it" }.orEmpty(); p.refundRequestedAt != null -> " · Devolución pedida, esperando a la pasarela"; p.settledAt != null -> " · Abonado ${formatCents(p.netCents ?: 0)}"; else -> " · Sin abonar" }
                     GlassRow("${formatCents(p.amountCents)} · ${if (card) p.providerTransaction else statusLabel(p.channel)}", dateTime(p.approvedAt) + (if (p.status == "APPROVED") bank else "") + if (p.excess) " · Pago de más: hay que devolverlo" else "",
                         trailing = { Row2 { if (isOwner && p.status == "APPROVED") TextButton(onClick = { refunding = p }) { Text("Devolver") }; StatusChip(p.status) } })
                 }
@@ -241,7 +241,7 @@ fun ObligationDetailScreen(api: PaymentsApi, id: String, isOwner: Boolean, canWr
             val warning = if (o.buyer == null) "\n\nSi este pago ya se facturó, fue a consumidor final: el SRI no permite corregir esas facturas con nota de crédito. Consulta con tu contador antes de devolverlo." else ""
             ConfirmDialog("Devolver el pago", text + warning, "Devolver", { refunding = null; detail.reload() }) {
                 val r = api.refund(p.id)
-                if (r is ApiResult.Success) message = if (r.value.status == "REVERSED") "Pago devuelto" else "Devolución pedida. Se confirmará cuando Nuvei avise"
+                if (r is ApiResult.Success) message = if (r.value.status == "REVERSED") "Pago devuelto" else "Devolución pedida. Se confirmará cuando la pasarela avise"
                 r.errorOrNull()
             }
         }
@@ -266,7 +266,7 @@ private fun DirectPaymentDialog(api: PaymentsApi, o: Obligation, onClose: () -> 
     var channel by remember { mutableStateOf("CASH") }
     var receipt by remember { mutableStateOf("") }
     FormDialog("Registrar pago en caja", "Ya cobré ${formatCents(o.amountCents)}", true, onClose, submit = { api.recordPayment(o.id, DirectPayment(channel, o.amountCents, receipt.trim().ifEmpty { null })).errorOrNull() }) {
-        Text("Para lo que cobras tú, sin Nuvei. El enlace de pago dejará de servir.")
+        Text("Para lo que cobras tú, sin pasarela. El enlace de pago dejará de servir.")
         Row2 { for (c in listOf("CASH", "TRANSFER", "OTHER")) FilterChip(channel == c, { channel = c }, { Text(statusLabel(c)) }) }
         Field("Número de recibo o transferencia (opcional)", receipt, { receipt = it })
     }

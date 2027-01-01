@@ -66,7 +66,7 @@ internal fun auditLabel(action: String): String {
         path == "payments/{id}/refund" -> "Devolver pago"
         path == "incidents/{id}/resolve" -> "Resolver diferencia"
         path == "settlements" -> "Importar liquidación"
-        path == "nuvei-account" -> "Cambiar cuenta de Nuvei"
+        path == "nuvei-account" || path.startsWith("integrations/") -> "Cambiar la pasarela de pago"
         path == "reminder-rule" -> "Cambiar recordatorios automáticos"
         path == "collection-calendar" -> "Cambiar hora de corte"
         path == "access/schedules" -> if (method == "DELETE") "Quitar horario" else "Cambiar horario"

@@ -89,7 +89,7 @@ class PaymentsApi(private val http: HttpClient, private val managementUrl: Strin
     suspend fun recordPayment(id: String, body: DirectPayment): ApiResult<Payment> = http.callApi {
         post("api/v1/obligations/$id/payments") { contentType(ContentType.Application.Json); setBody(body) }
     }
-    /** Espera más que el límite del servidor con Nuvei (20 s). */
+    /** Espera más que el límite del servidor con la pasarela (20 s). */
     suspend fun refund(paymentId: String): ApiResult<Payment> = http.callApi { post("api/v1/payments/$paymentId/refund") { timeout { requestTimeoutMillis = 40_000; socketTimeoutMillis = 40_000 } } }
 
     suspend fun calendar(): ApiResult<CollectionCalendar> = http.callApi { get("api/v1/collection-calendar") }
@@ -156,8 +156,8 @@ class PaymentsApi(private val http: HttpClient, private val managementUrl: Strin
     suspend fun webhookDeliveries(): ApiResult<List<WebhookDelivery>> = http.callApi { get("api/v1/webhook/deliveries") { parameter("limit", 20) } }
     suspend fun retryDelivery(id: String): ApiResult<Unit> = http.callApi { post("api/v1/webhook/deliveries/$id/retry") }
 
-    suspend fun nuveiAccount(): ApiResult<NuveiAccount> = http.callApi { get("api/v1/nuvei-account") }
-    suspend fun saveNuveiAccount(body: NuveiAccountRequest): ApiResult<NuveiAccount> = http.callApi { put("api/v1/nuvei-account") { contentType(ContentType.Application.Json); setBody(body) } }
+    suspend fun integrations(): ApiResult<List<Integration>> = http.callApi { get("api/v1/integrations") }
+    suspend fun saveIntegration(provider: String, body: IntegrationRequest): ApiResult<Integration> = http.callApi { put("api/v1/integrations/$provider") { contentType(ContentType.Application.Json); setBody(body) } }
 
     suspend fun incidents(): ApiResult<List<Incident>> = http.callApi { get("api/v1/incidents") }
     suspend fun resolve(id: String, resolution: String): ApiResult<Unit> = http.callApi {
